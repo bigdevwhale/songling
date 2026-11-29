@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.18.4] - 2026-11-29
+
+### Fixed
+- **The shelf's «other» didn't match the saga's.** The saga's stats count a listen with no genre at all as «other», but the shelf's genre filter left such songs, albums and artists out of every genre – so «other» could show 4 hours in the saga and only 9 songs on the shelf. Now a thing with no genre is «other» on the shelf too, and a song's genres on the shelf are worked out exactly as the saga counts them (the artist's genre set by hand, one's own genres, a genre pinned on the song or album).
+
+<!-- tg
+Фильтр «другое» на Полке теперь совпадает со статистикой в Саге: песни без жанра тоже попадают в «другое».
+Жанры песен на Полке считаются так же, как в Саге, – с учётом жанра артиста и своих жанров.
+-->
+
 ## [1.18.3] - 2026-11-26
 
 ### Fixed

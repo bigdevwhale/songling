@@ -78,8 +78,12 @@ data class Entry(
     val own: String = "",
     /** Genres beside the main one (#23): [Genre] names and «own:<id>». */
     val more: List<String> = emptyList(),
+    /** The genres exactly as the saga counts them, when known (songs). */
+    val counted: List<Genre>? = null,
 ) {
-    val genres: List<Genre> get() = listOfNotNull(genre) + more.mapNotNull { k -> Genre.entries.firstOrNull { it.name == k } }
+    /** What the genre filter matches; with no genre at all it is «other», as in the saga's stats. */
+    val genres: List<Genre> get() = (counted ?: (listOfNotNull(genre) + more.mapNotNull { k -> Genre.entries.firstOrNull { it.name == k } }).distinct())
+        .ifEmpty { listOf(Genre.OTHER) }
     val owns: List<String> get() = listOfNotNull(own.ifEmpty { null }) + more.filter { it.startsWith("own:") }.map { it.removePrefix("own:") }
 }
 
@@ -98,7 +102,8 @@ fun entries(st: Studio, tab: ShelfTab): List<Entry> = when (tab) {
         val al = st.albums[tr?.album ?: ""]
         Entry(k, tab, tr?.title ?: tl?.name ?: k, tr?.artistName ?: tl?.artistName.orEmpty(), al?.cover, tr?.genre ?: al?.genre ?: st.artists[tr?.artist ?: ""]?.tagGenre, tr?.year ?: al?.year,
             tl?.ms ?: 0, tl?.plays ?: 0, tl?.last ?: 0, tr?.stars ?: 0, 0, tr?.wish == true, tr?.added ?: tl?.first ?: 0, own = tr?.own?.ifEmpty { null } ?: al?.own.orEmpty(),
-            more = moreList(tr?.more?.ifEmpty { null } ?: al?.more))
+            more = moreList(tr?.more?.ifEmpty { null } ?: al?.more),
+            counted = tr?.let { st.genresOf(app.songling.data.Play(at = 0, ms = 0, title = it.title, artistName = it.artistName, track = k, artist = it.artist, album = it.album)) })
     }
     ShelfTab.ARTISTS -> st.shelfArtists.toSet().map { k ->
         val a = st.artists[k]; val tl = st.byArtist[k]

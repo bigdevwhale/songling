@@ -1,1 +1,1 @@
-A big library (an imported Spotify history, say) opens in seconds, not minutes. Folk no longer ends up in «other»: more genre names from the stores are understood. The artist's genre is shown under their name – tap it to change it. Long symphonies and soundtracks are no longer left out as podcasts, and your own genres like «OST» feed the Maestro.
+The shelf's «other» filter now matches the saga's stats: songs with no genre count as «other» there too. A song's genres on the shelf are worked out just as the saga counts them – with the artist's genre and your own genres.
