@@ -1,1 +1,1 @@
-The shelf's «other» filter now matches the saga's stats: songs with no genre count as «other» there too. A song's genres on the shelf are worked out just as the saga counts them – with the artist's genre and your own genres.
+Lingvale, the village of our apps, installed from Google Play now sees Songling: its house no longer stands with «signed differently», and the residents move in.
