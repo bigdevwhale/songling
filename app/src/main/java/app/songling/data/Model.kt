@@ -185,7 +185,10 @@ data class Goal(
 
 /** Keys that join a player's spelling of a name to the catalogue's. */
 object Keys {
-    private val feat = Regex("""\s*[(\[]?\s*(feat\.?|ft\.?|featuring|при уч\.?)\s.*$""", RegexOption.IGNORE_CASE)
+    // «feat.» only as a word of its own: «Daft Punk» isn't «Da ft. Punk», nor «Left Behind» «Le» (#72).
+    private val feat = Regex("""\s*[(\[]?\s*(?<![\p{L}\p{N}])(feat\.?|ft\.?|featuring|при уч\.?)\s.*$""", RegexOption.IGNORE_CASE)
+    /** What versions before 1.18.6 cut at: «ft» inside a word too. Only to find the keys it made ([MusicDao.rekeyArtists]). */
+    private val oldFeat = Regex("""\s*[(\[]?\s*(feat\.?|ft\.?|featuring|при уч\.?)\s.*$""", RegexOption.IGNORE_CASE)
     private val tail = Regex("""\s*[(\[](remaster(ed)?|deluxe|expanded|anniversary|bonus|explicit|edition|version)[^)\]]*[)\]]\s*$""", RegexOption.IGNORE_CASE)
     private val junk = Regex("""[^\p{L}\p{N}]+""")
 
@@ -232,5 +235,9 @@ object Keys {
 
     fun artist(name: String): String = artistKeys.getOrPut(name) { norm(mainArtist(name)) }
     fun album(artist: String, album: String) = artist(artist) + "|" + norm(album)
-    fun track(artist: String, title: String) = artist(artist) + "|" + norm(title.replace(feat, ""))
+    fun track(artist: String, title: String) = artist(artist) + "|" + title(title)
+    /** A song's key past its artist's. */
+    fun title(title: String) = norm(title.replace(feat, ""))
+    /** The same as versions before 1.18.6 read it. */
+    fun oldTitle(title: String) = norm(title.replace(oldFeat, ""))
 }

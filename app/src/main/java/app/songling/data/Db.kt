@@ -101,13 +101,19 @@ interface MusicDao {
     /**
      * Keys an older version read differently from the name (it split «Король и Шут» into «Король» and «Шут»): each
      * listen's, song's and album's artist key worked out again from its name, with the keys that begin with it. Only
-     * rows that differ are touched, so it's cheap to run on every start, and after a restore of an old backup.
+     * rows that differ are touched, so it's cheap to run on every start, and after a restore of an old backup. Song
+     * keys an older version cut at «ft» inside a word («Left Behind» was «le», #72) are worked out again from the title.
      */
     @Transaction
     suspend fun rekeyArtists() {
         val memo = HashMap<String, String>()
         fun key(name: String) = memo.getOrPut(name) { Keys.artist(name) }
         fun move(k: String, from: String, to: String) = if (k.startsWith("$from|")) to + k.substring(from.length) else k
+        fun retitle(k: String, title: String): String {
+            val old = Keys.oldTitle(title)
+            val now = Keys.title(title)
+            return if (old != now && k.substringAfter('|') == old) k.substringBefore('|') + "|" + now else k
+        }
         val moved = HashMap<String, MutableMap<String, String>>()  // old key → new key → a name it came from
         fun fresh(old: String, name: String): String? {
             val n = key(name)
@@ -131,18 +137,27 @@ interface MusicDao {
         val trackMoves = HashMap<String, String>()
         for (t in trackList()) {
             val n = fresh(t.artist, t.artistName)
-            val k = if (n != null) move(t.key, t.artist, n) else t.key
+            val k = retitle(if (n != null) move(t.key, t.artist, n) else t.key, t.title)
             val al = albumOf(t.album, t.artist, n)
-            if (n == null && al == t.album) continue
+            if (k == t.key && n == null && al == t.album) continue
             if (k != t.key) { trackMoves[t.key] = k; delete(t); insertTrack(t.copy(key = k, artist = n ?: t.artist, album = al)) } else upsert(t.copy(artist = n ?: t.artist, album = al))
         }
         for (p in playList()) {
             val n = fresh(p.artist, p.artistName)
-            val tr = trackMoves[p.track] ?: if (n != null) move(p.track, p.artist, n) else p.track
+            val shifted = if (n != null) move(p.track, p.artist, n) else p.track
+            // Its own title first: two songs an older version cut to one key («Left Behind», «Left Alone») part again.
+            val own = retitle(shifted, p.title)
+            val tr = if (own != shifted) own else trackMoves[p.track] ?: shifted
             val al = albumOf(p.album, p.artist, n)
             if (n != null || tr != p.track || al != p.album) update(p.copy(artist = n ?: p.artist, track = tr, album = al))
         }
-        if (moved.isEmpty()) return
+        // A song moved to an album by hand is named in the album's aliases by its key.
+        if (trackMoves.isNotEmpty()) for (a in albumList()) {
+            if (a.aliases.isEmpty()) continue
+            val aliases = a.aliases.split(',').joinToString(",") { if (it.startsWith("t:")) trackMoves[it.substring(2)]?.let { m -> "t:$m" } ?: it else it }
+            if (aliases != a.aliases) upsert(a.copy(aliases = aliases))
+        }
+        if (moved.isEmpty() && trackMoves.isEmpty()) return
         for (g in goalList()) {
             val ref = albumMoves[g.ref] ?: trackMoves[g.ref] ?: moved[g.ref]?.keys?.singleOrNull() ?: continue
             update(g.copy(ref = ref))

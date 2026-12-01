@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.18.6] - 2026-12-01
+
+### Fixed
+- **Daft Punk are Daft Punk again (#72).** A «ft» inside a word was taken for «featuring», so «Daft Punk» was read as «Da ft. Punk» and became «Da», and song titles were cut the same way: «Left Behind», «Gift of Love», «Drift Away» became «Le», «Gi», «Dri», and two such songs by one artist could merge into one. Now only «ft» as a word of its own counts. Listens, songs, albums and goals kept under the old cut names are moved to the right ones on the first start, with what was set by hand.
+
+<!-- tg
+Daft Punk больше не превращаются в «Da»: приложение принимало «ft» внутри слова за фит и отрезало остаток.
+Названия песен вроде «Left Behind» и «Gift of Love» тоже больше не обрезаются, а слипшиеся из-за этого песни снова разделены.
+Вся история прослушиваний переносится сама при первом запуске.
+-->
+
 ## [1.18.5] - 2026-11-29
 
 ### Fixed

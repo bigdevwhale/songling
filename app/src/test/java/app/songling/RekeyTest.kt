@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.songling.data.Album
 import app.songling.data.Artist
 import app.songling.data.Goal
+import app.songling.data.Keys
 import app.songling.data.GoalKind
 import app.songling.data.MIN
 import app.songling.data.MusicDb
@@ -77,5 +78,51 @@ class RekeyTest {
         dao.rekeyArtists()
         assertEquals(plays, dao.playList())
         assertTrue(dao.trackList().none { it.key.startsWith("король|") })
+    }
+
+    @Test fun ftInsideAWordIsNoFeat() {
+        assertEquals("daft punk", Keys.artist("Daft Punk"))
+        assertEquals("Daft Punk", Keys.mainArtist("Daft Punk feat. Pharrell Williams"))
+        assertEquals("daft punk|get lucky", Keys.track("Daft Punk", "Get Lucky (feat. Pharrell Williams)"))
+        assertEquals("daft punk|get lucky", Keys.track("Daft Punk", "Get Lucky ft. Pharrell Williams"))
+        assertEquals("muse|left behind", Keys.track("Muse", "Left Behind"))
+        assertEquals("soft cell", Keys.artist("Soft Cell"))
+        assertEquals("a", Keys.artist("A ft. B"))
+        assertEquals("a", Keys.artist("A (Ft B)"))
+        assertEquals("a", Keys.artist("A при уч. B"))
+        assertEquals(listOf("Daft Punk", "Pharrell Williams"), Keys.allArtists("Daft Punk feat. Pharrell Williams"))
+    }
+
+    @Test fun songsCutAtFtAreMoved() = runBlocking {
+        // As versions before 1.18.6 wrote them: «Daft Punk» was «da», and «Left Behind» and «Left Alone» were one song «le».
+        dao.insert(Play(at = 1, ms = 3 * MIN, title = "Get Lucky", artistName = "Daft Punk", albumName = "Random Access Memories",
+            track = "da|get lucky", artist = "da", album = "da|random access memories"))
+        dao.insert(Play(at = 2, ms = 3 * MIN, title = "Left Behind", artistName = "Muse", track = "muse|le"))
+        dao.insert(Play(at = 3, ms = 3 * MIN, title = "Left Alone", artistName = "Muse", track = "muse|le"))
+        dao.upsert(Track("muse|le", "Left Behind", "Muse", stars = 4))
+        dao.upsert(Album("muse|drones", "Drones", "Muse", aliases = "t:muse|le"))
+        dao.upsert(Artist("da", "Da", stars = 5))
+        dao.insert(Goal(kind = GoalKind.TRACK, target = 60, ref = "muse|le"))
+
+        dao.rekeyArtists()
+
+        val plays = dao.playList()
+        val lucky = plays.first { it.title == "Get Lucky" }
+        assertEquals("daft punk", lucky.artist)
+        assertEquals("daft punk|get lucky", lucky.track)
+        assertEquals("daft punk|random access memories", lucky.album)
+        assertEquals("muse|left behind", plays.first { it.title == "Left Behind" }.track)
+        assertEquals("muse|left alone", plays.first { it.title == "Left Alone" }.track)
+
+        assertNull(dao.track("muse|le"))
+        assertEquals(4, dao.track("muse|left behind")!!.stars)
+        assertEquals("t:muse|left behind", dao.album("muse|drones")!!.aliases)
+        assertEquals(listOf("muse|left behind"), dao.goalList().map { it.ref })
+        assertNull(dao.artist("da"))
+        assertEquals("Daft Punk", dao.artist("daft punk")!!.name)
+        assertEquals(5, dao.artist("daft punk")!!.stars)
+
+        dao.rekeyArtists()
+        assertEquals(plays, dao.playList())
     }
 }
