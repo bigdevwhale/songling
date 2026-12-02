@@ -1,1 +1,1 @@
-Daft Punk are no longer shown as «Da»: a «ft» inside a word was taken for «featuring». Song titles like «Left Behind» and «Gift of Love» are no longer cut short either, and songs merged because of it are separate again. Your history is moved over on the first start.
+Last.fm live is gone: since December 1 Last.fm opens its data only to apps that pay for Pro, and the connection answered «Pro Required». Listens that already came from Last.fm stay, and your history still comes over from a Last.fm CSV export (Settings → Bring history over).

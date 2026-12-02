@@ -6,6 +6,16 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.18.7] - 2026-12-02
+
+### Removed
+- **Last.fm live.** Since December 1 Last.fm answers its API only for apps whose owner pays for Pro, so the live link (scrobbles every 15 minutes, «now playing» from another device) stopped with «Pro Required». It is gone from the settings. Listens that already came from Last.fm stay, and history still comes over from a Last.fm CSV export.
+
+<!-- tg
+Живая связь с Last.fm убрана: с 1 декабря Last.fm пускает к своим данным только платные приложения, и подключение отвечало «Pro Required».
+Уже пришедшие из Last.fm прослушивания остаются, а историю по-прежнему можно перенести из CSV-выгрузки.
+-->
+
 ## [1.18.6] - 2026-12-01
 
 ### Fixed

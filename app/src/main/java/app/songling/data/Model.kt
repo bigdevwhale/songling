@@ -14,7 +14,7 @@ const val MIN = 60_000L
 const val HOUR = 3_600_000L
 const val DAY = 86_400_000L
 
-/** Where a listen came from. LASTFM: scrobbled elsewhere and read from Last.fm as it happens; it counts as heard. */
+/** Where a listen came from. LASTFM: scrobbled elsewhere and read from Last.fm live by versions before 1.18.7 (Last.fm's API now wants Pro); kept as heard. */
 enum class Source { PLAYER, MANUAL, VINYL, RADIO, CONCERT, IMPORT, LASTFM }
 
 /** What a release is. */

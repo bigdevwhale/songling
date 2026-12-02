@@ -87,9 +87,6 @@ fun NowLine(st: Studio, np: NowPlaying?, enabled: Boolean, nav: Nav) {
     val ctx = LocalContext.current
     val ru = LocalRu.current
     val co = ctx.container
-    // What plays on Last.fm shows even when the phone itself isn't heard: the warning about that comes under it.
-    val fm = np?.takeIf { it.app == app.songling.data.LastFm.APP }
-    if (fm != null) PlayingRow(fm, nav)
     if (!enabled && !app.songling.BuildConfig.DEMO) {
         Row(Modifier.fillMaxWidth().paper(22.dp).clip(R8.Lg).background(C.coralSoft)
             .clickable { ctx.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -124,11 +121,10 @@ fun NowLine(st: Studio, np: NowPlaying?, enabled: Boolean, nav: Nav) {
         }
         return
     }
-    if (np != null && fm == null) {
+    if (np != null) {
         PlayingRow(np, nav)
         return
     }
-    if (fm != null) return
     val unstuck = st.s.unstuck > 0 && st.day(st.s.unstuck) == st.today
     val e = if (st.s.earworm && !unstuck) st.earworm else null
     val f = if (st.s.earworm && unstuck) st.forgotten else null
@@ -208,7 +204,7 @@ private fun androidx.compose.foundation.layout.RowScope.Action(icon: Int, label:
     }
 }
 
-/** What plays now, in a player here or on Last.fm; a tap opens the song (#25). */
+/** What plays now in a player here; a tap opens the song (#25). */
 @Composable
 private fun PlayingRow(np: NowPlaying, nav: Nav) {
     // A tap opens the song: how often it was heard, its album, stars and genre (#25).
@@ -219,7 +215,7 @@ private fun PlayingRow(np: NowPlaying, nav: Nav) {
             Text(np.artist, style = T.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (np.length > 0) Bar(np.ms / np.length.toFloat(), Modifier.fillMaxWidth().padding(top = 4.dp), color = C.mint)
         }
-        Text(when { np.app == app.songling.data.LastFm.APP -> "Last.fm"; np.playing -> t("играет", "playing"); else -> t("пауза", "paused") },
+        Text(if (np.playing) t("играет", "playing") else t("пауза", "paused"),
             style = T.Small.copy(color = if (np.playing) C.mint else C.faint))
     }
 }
