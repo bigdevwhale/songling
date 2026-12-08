@@ -40,14 +40,22 @@ data class Room(
     val hidden: Set<String> = emptySet(),
     val wall: String = "PLUM",
     val posters: List<String> = listOf("", ""),
+    /** Things moved by hand (#81): a place (an Item name) and how far, in den pixels. */
+    val moved: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
     fun json(): JSONObject = JSONObject().put("bought", JSONArray(bought.toList())).put("hidden", JSONArray(hidden.toList())).put("wall", wall).put("posters", JSONArray(posters))
+        .put("moved", movedJson(moved))
 
     companion object {
         fun of(o: JSONObject): Room {
             fun set(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } ?: emptySet()
-            return Room(set("bought"), set("hidden"), o.optString("wall", "PLUM"), o.optJSONArray("posters")?.let { a -> List(2) { i -> a.optString(i, "") } } ?: listOf("", ""))
+            return Room(set("bought"), set("hidden"), o.optString("wall", "PLUM"), o.optJSONArray("posters")?.let { a -> List(2) { i -> a.optString(i, "") } } ?: listOf("", ""),
+                movedOf(o.optJSONObject("moved")))
         }
+
+        fun movedJson(m: Map<String, Pair<Int, Int>>): JSONObject = JSONObject().also { o -> m.forEach { (k, v) -> o.put(k, JSONArray(listOf(v.first, v.second))) } }
+        fun movedOf(o: JSONObject?): Map<String, Pair<Int, Int>> =
+            o?.keys()?.asSequence()?.mapNotNull { k -> o.optJSONArray(k)?.let { a -> k to (a.optInt(0) to a.optInt(1)) } }?.toMap() ?: emptyMap()
     }
 }
 
@@ -128,9 +136,11 @@ data class Settings(
     val records: List<String> = emptyList(),
     /** How the catalogue's genre names were last read over the library ([app.songling.AppContainer.readGenres], #64). */
     val genresRead: Int = 0,
+    /** Things moved by hand in the room of the pet out now (#81): see [Room.moved]. */
+    val moved: Map<String, Pair<Int, Int>> = emptyMap(),
 ) {
     /** The room of the pet out now. */
-    val room: Room get() = Room(bought, hidden, wall, posters)
+    val room: Room get() = Room(bought, hidden, wall, posters, moved)
 
     /** Every pet's room, the one out now included. */
     val allRooms: List<Room> get() = rooms.values + room
@@ -140,7 +150,7 @@ data class Settings(
         if (to == pet) return this
         val kept = if (pet != null) rooms + (pet.toString() to room) else rooms
         val next = to?.let { kept[it.toString()] } ?: Room()
-        return copy(pet = to, bought = next.bought, hidden = next.hidden, wall = next.wall, posters = next.posters, rooms = kept - to.toString())
+        return copy(pet = to, bought = next.bought, hidden = next.hidden, wall = next.wall, posters = next.posters, moved = next.moved, rooms = kept - to.toString())
     }
 
     /** Once: every pet [ids] gets a copy of the den shared before rooms were each pet's own. */
@@ -158,7 +168,7 @@ data class Settings(
         .put("lat", if (lat.isNaN()) JSONObject.NULL else lat).put("lon", if (lon.isNaN()) JSONObject.NULL else lon).put("outside", outside)
         .put("feats", JSONArray(feats.toList()))
         .put("rooms", JSONObject().also { o -> rooms.forEach { (k, r) -> o.put(k, r.json()) } }).put("roomsSplit", roomsSplit)
-        .put("records", JSONArray(records)).put("genresRead", genresRead)
+        .put("records", JSONArray(records)).put("genresRead", genresRead).put("moved", Room.movedJson(moved))
         .toString()
 
     companion object {
@@ -186,7 +196,7 @@ data class Settings(
                 own = o.optJSONArray("own")?.let { a -> (0 until a.length()).mapNotNull { runCatching { OwnGenre.of(a.getJSONObject(it)) }.getOrNull() } } ?: emptyList(),
                 posters = o.optJSONArray("posters")?.let { a -> List(2) { i -> a.optString(i, "") } } ?: d.posters,
                 rooms = o.optJSONObject("rooms")?.let { r -> r.keys().asSequence().associateWith { k -> Room.of(r.getJSONObject(k)) } } ?: emptyMap(),
-                roomsSplit = o.optBoolean("roomsSplit"), genresRead = o.optInt("genresRead"),
+                roomsSplit = o.optBoolean("roomsSplit"), genresRead = o.optInt("genresRead"), moved = Room.movedOf(o.optJSONObject("moved")),
                 records = o.optJSONArray("records")?.let { a -> (0 until a.length()).map { a.getString(it) }.filter { it.isNotEmpty() }.distinct() } ?: emptyList(),
             )
         }

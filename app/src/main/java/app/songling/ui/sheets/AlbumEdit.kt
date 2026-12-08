@@ -106,7 +106,8 @@ fun AlbumEditSheet(st: Studio, key: String?, nav: Nav) {
         }
     }
 
-    var genre by remember { mutableStateOf(old?.genre) }
+    // as it's shown: the artist's genre when the album's own was only the catalogue's guess (#19)
+    var genre by remember { mutableStateOf(old?.let { st.albumGenre(it) }) }
     var own by remember { mutableStateOf(old?.own.orEmpty()) }
     var more by remember { mutableStateOf(old?.more.orEmpty().split(',').filter { it.isNotBlank() }) }
     var genreOpen by remember { mutableStateOf(false) }

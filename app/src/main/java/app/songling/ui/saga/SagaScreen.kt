@@ -188,7 +188,7 @@ private fun StatsPage(st: Studio, nav: Nav) {
             rows.take(if (all) 50 else 5).forEachIndexed { i, r ->
                 val al = when (topTab) { 1 -> st.albums[r.key]; 2 -> st.albums[st.tracks[r.key]?.album ?: ""]; else -> null }
                 TopRow(i + 1, r.name, listOf(r.sub, Words.plays(r.plays, ru)).filter { it.isNotEmpty() }.joinToString(" · "), Words.dur(r.ms, ru), r.ms / top.toFloat(),
-                    cover = al?.cover, genre = al?.genre, showCover = topTab != 0,
+                    cover = al?.cover, genre = al?.let { st.albumGenre(it) }, showCover = topTab != 0,
                     color = run {
                         // A genre of one's own colours the bar: the song's, else its album's.
                         val songOwn = if (topTab == 2) st.tracks[r.key]?.own?.ifEmpty { null } else null
@@ -238,7 +238,10 @@ private fun StatsPage(st: Studio, nav: Nav) {
     if (countries.isNotEmpty()) {
         Section(t("Страны", "Countries"), "${countries.size}")
         val top = countries.first().second
-        countries.take(5).forEachIndexed { i, (c, ms) -> TopRow(i + 1, Words.flag(c) + " " + Words.country(c, ru), "", Words.dur(ms, ru), ms / top.toFloat()) }
+        // All of them on a tap, not only the first five (#75).
+        var allCountries by remember(f) { mutableStateOf(false) }
+        countries.take(if (allCountries) countries.size else 5).forEachIndexed { i, (c, ms) -> TopRow(i + 1, Words.flag(c) + " " + Words.country(c, ru), "", Words.dur(ms, ru), ms / top.toFloat()) }
+        if (countries.size > 5) Btn(if (allCountries) t("Свернуть", "Less") else t("Все ${countries.size}", "All ${countries.size}"), { allCountries = !allCountries }, Modifier.fillMaxWidth(), kind = Kind.GHOST, small = true)
     }
     val decades = s.decades
     if (decades.isNotEmpty()) {

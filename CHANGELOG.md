@@ -6,6 +6,28 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.19.0] - 2026-12-08
+
+### Added
+- **Things move around the den (#81).** In «Обустроить логово» hold a bought thing and drag it where you like; it stays there, in each pet's own room. The pet steps aside there, so what stood behind it can be reached. «Вернуть вещи на свои места» puts everything back.
+- **Swipe between pets (#77).** A quick swipe left or right in the den brings out the next or the previous pet.
+- **A New Year tree and a bean bag (#70, #47).** The tree, with a blinking garland, stands in the left corner; the bean bag sits behind the monstera.
+- **All the countries (#75).** The list of countries shows five, and «Все N» opens the rest.
+
+### Changed
+- **Albums follow their artist's genre (#64, #19).** An album whose genre wasn't set by hand takes the genre (and the own genre) set for its artist, on the shelf, in the album and artist cards and in the saga.
+
+### Fixed
+- **A big history no longer crashes the import (#78).** Files of tens of megabytes, and a whole Spotify zip, are read a piece at a time: 124 thousand listens from 73 MB came over in under a minute.
+- **Restoring a copy (#71).** A copy is read a piece at a time and restored all at once or not at all. A broken or half-downloaded copy says so and leaves everything as it was, instead of «Это не копия Songling»; a copy cut short among its covers still gives back its listens.
+
+<!-- tg
+В логове вещи теперь можно переставлять: в «Обустроить логово» удерживай вещь и тащи, куда хочешь.
+Свайпом в логове можно позвать следующего питомца, а в магазине появились новогодняя ёлка и кресло-мешок.
+Альбомы берут жанр артиста, если он задан, а в списке стран видны все страны.
+Импорт большой истории больше не падает, а восстановление из копии честно говорит, если копия повреждена.
+-->
+
 ## [1.18.7] - 2026-12-02
 
 ### Removed

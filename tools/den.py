@@ -45,6 +45,8 @@ SHEETS = {
     "vars_wall": ["sun_clock", "donut_clock", "platinum_record", "ticket"],
     "vars_shelf": ["walkman", "music_box", "hourglass", "mushroom_lamp"],
     "vars_sill": ["lantern", "snow_globe", "maracas", "bell"],
+    # Places of their own (#70, #47): the New Year tree and the bean bag.
+    "items_cosy": ["tree", "beanbag"],
 }
 PLACE_OF = {
     "synth": "turntable", "boombox": "turntable", "toy_piano": "gramophone", "harp": "gramophone",
@@ -86,6 +88,9 @@ PLACES = {
     "gold_record": [((147, 57, 20, 21), "centre")],
     "metronome": [((67, 46, 12, 18), "bottom")],
     "bongos": [((0, 108, 28, 23), "bottom")],
+    # The tree in the left corner before the shelf, the bean bag on the floor's front right behind the monstera (#70, #47).
+    "tree": [((28, 70, 26, 52), "bottom")],
+    "beanbag": [((160, 102, 40, 29), "bottom")],
 }
 # The two frames: the picture inside each lands on the den's poster spots (DenArt.POSTER_RECTS).
 FRAMES = [("poster", (12, 8, 26, 26)), ("band", (134, 16, 20, 20))]
@@ -101,9 +106,9 @@ def wall(name):
     Image.fromarray(small[top:top + H * FINE], "RGBA").save(os.path.join(OUT, f"wall_{name}.png"))
 
 
-def parts(sheet):
+def parts(sheet, count=4):
     im, solid = load(os.path.join(SRC, f"{sheet}.png"))
-    runs = figures(solid, 4)
+    runs = figures(solid, count)
     out = []
     for s, e in runs:
         rows = np.nonzero(solid[:, s:e].any(axis=1))[0]
@@ -160,7 +165,7 @@ def main():
         if not os.path.exists(os.path.join(SRC, f"{sheet}.png")):
             print("no sheet yet:", sheet)
             continue
-        got = parts(sheet)
+        got = parts(sheet, len(names))
         if len(got) != len(names):
             print(f"{sheet}: {len(got)} figures for {len(names)} things, skipped")
             continue

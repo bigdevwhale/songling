@@ -80,11 +80,11 @@ fun AlbumSheet(st: Studio, key: String, nav: Nav) {
     fun save(x: Album) = co.write { db.dao().upsert(x) }
     Sheet(onDismiss = { if (note != a.note) save(a.copy(note = note)); nav.close() }) {
         // The album as a thing: the sleeve with the record sliding out, or the cassette's J-card.
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { app.songling.ui.components.Sleeve(a.cover, a.title, a.artistName, a.genre, 172.dp, slide = true) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { app.songling.ui.components.Sleeve(a.cover, a.title, a.artistName, st.albumGenre(a), 172.dp, slide = true) }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(a.title, style = T.Title, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(a.artistName, style = T.Body.copy(color = C.lilac), modifier = Modifier.clickable { nav.go(Overlay.ArtistOf(a.artist)) })
-            Text(listOfNotNull(Words.kind(a.kind, ru), a.year?.toString(), genresName(st, a.own, a.genre, a.more, ru)).joinToString(" · "), style = T.Small)
+            Text(listOfNotNull(Words.kind(a.kind, ru), a.year?.toString(), genresName(st, st.albumOwn(a), st.albumGenre(a), a.more, ru)).joinToString(" · "), style = T.Small)
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Stars(a.stars, size = 28.dp) { save(a.copy(stars = it)) } }
         val heard = tl?.tracks?.size ?: 0
@@ -253,11 +253,11 @@ fun ArtistSheet(st: Studio, key: String, nav: Nav) {
             for ((k, ms) in albums) {
                 val al = st.albums[k]
                 Row(Modifier.fillMaxWidth().clip(app.songling.ui.theme.R8.Sm).clickable { nav.go(Overlay.AlbumOf(k)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cover(al?.cover, st.albumTitle(k), al?.genre, 44.dp)
+                    Cover(al?.cover, st.albumTitle(k), al?.let { st.albumGenre(it) }, 44.dp)
                     Column(Modifier.weight(1f)) {
                         Text(st.albumTitle(k), style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         // The album's own genre, so a wrong guess shows without opening each one (#31).
-                        Text(listOfNotNull(al?.kind?.let { Words.kind(it, ru) }, al?.year?.toString(), al?.let { genreName(st, it.own, it.genre, ru) }).joinToString(" · "), style = T.Small)
+                        Text(listOfNotNull(al?.kind?.let { Words.kind(it, ru) }, al?.year?.toString(), al?.let { genreName(st, st.albumOwn(it), st.albumGenre(it), ru) }).joinToString(" · "), style = T.Small)
                     }
                     if (ms > 0) Text(Words.dur(ms, ru), style = T.Small)
                 }

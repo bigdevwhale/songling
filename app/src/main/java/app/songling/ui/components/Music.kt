@@ -167,7 +167,7 @@ fun DenView(den: app.songling.ui.art.DenLook, modifier: Modifier = Modifier) {
         if (!LocalPixelCovers.current && app.songling.domain.Item.POSTER in den.items) {
             val ctx = LocalContext.current
             den.posterFiles.forEachIndexed { i, file ->
-                val r = app.songling.ui.art.DenArt.POSTER_RECTS.getOrNull(i) ?: return@forEachIndexed
+                val r = app.songling.ui.art.DenArt.posterRects(den).getOrNull(i) ?: return@forEachIndexed
                 val img by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, file) {
                     value = file?.let { f -> withContext(Dispatchers.IO) { Covers.bitmap(ctx, f, 240)?.asImageBitmap() } }
                 }

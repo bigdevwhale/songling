@@ -1,0 +1,9 @@
+Use your image generation tool to create ONE image, then save it as PNG with transparency to the path given at the end (create folders if needed). The attached pictures are style references: the first is the room the objects will stand in, the second is a pet from this game. Match the style exactly: chunky pixel art, crisp thick dark outline, soft cel shading with 3-4 tones per colour, rich saturated cosy colours, warm lamp-lit evening mood.
+
+Sprite sheet of TWO separate objects for a tiny pet's cosy music room in a 2D side-view game. Both in a single horizontal row, left to right in the order listed, with clear empty space between them: they must not touch or overlap. Each object seen from the front with a slight top-down angle, like furniture in a side-view room. Each object is drawn complete and alone.
+Transparent background. No floor, no wall, no ground shadow, no text, no labels, no frames, no grid, nothing else in the picture.
+
+1. A small New Year fir tree in a simple red pot, dark green with a few round baubles in red, gold and blue, a short string of warm glowing fairy lights wound around it and a gold star on top. Modest and cosy, not cluttered. About twice as tall as wide.
+2. A big soft bean bag chair in deep teal corduroy, slumped and squashy, with a dent where someone sat. Wider than tall.
+
+Save the image to: art/den/sheets/items_cosy.png

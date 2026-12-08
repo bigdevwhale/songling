@@ -107,21 +107,29 @@ fun DenScreen(st: Studio, playing: NowPlaying?, nav: Nav) {
         items = Item.entries.filter { it.name in st.s.bought && it.name !in st.s.hidden }.toSet(),
         hour = zoned.hour, minute = zoned.minute, spines = extras.first, posters = extras.second.orEmpty(), posterFiles = posterFiles, label = extras.third,
         playing = isPlaying, pet = st.look(isPlaying, happy),
-        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now,
+        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings,
     )
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().paper(24.dp, 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(C.surface).padding(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-            .pointerInput(pet?.pet?.id) {
-                detectTapGestures(onTap = {
-                    if (pet == null) nav.go(Overlay.Bestiary) else {
-                        stroked = System.currentTimeMillis()
-                        co.write { settings.update { it.copy(strokes = it.strokes + 1) } }
-                        if (!pet.egg) nav.say(stroke(pet.pet.title(ru), ru, st.s.strokes))
-                    }
-                }, onLongPress = { if (pet != null) nav.go(Overlay.PetInfo) })
-            }) {
-            app.songling.ui.components.DenView(den)
+        Box(Modifier.fillMaxWidth().paper(24.dp, 4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(C.surface).padding(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))) {
+            // Here the room is the pet's: a tap strokes it, a long press opens its card, a swipe calls another (#77).
+            // Things are moved where the den is furnished (#81).
+            MovableDen(den, movable = false, onTap = {
+                if (pet == null) nav.go(Overlay.Bestiary) else {
+                    stroked = System.currentTimeMillis()
+                    co.write { settings.update { it.copy(strokes = it.strokes + 1) } }
+                    if (!pet.egg) nav.say(stroke(pet.pet.title(ru), ru, st.s.strokes))
+                }
+            }, onHold = { if (pet != null) nav.go(Overlay.PetInfo) }, onSwipe = { dir ->
+                // A swipe calls the next pet from its box (#77), in the order they came.
+                val all = st.pets.sortedBy { it.pet.laid }
+                val i = all.indexOfFirst { it.pet.id == pet?.pet?.id }
+                if (all.size > 1 && i >= 0) {
+                    val next = all[(i + dir + all.size) % all.size]
+                    co.write { bringOut(next.pet.id) }
+                    nav.toast(if (ru) "${next.pet.title(true)} в логове" else "${next.pet.title(false)} is in the den")
+                }
+            })
         }
         app.songling.ui.components.FirstVisit(app.songling.ui.components.Tip.DEN, st.s)
         if (pet == null) {

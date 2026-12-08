@@ -6,9 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DenItemsTest {
-    @Test fun everyThingStandsInOneOfTheTwentyPlaces() {
-        assertEquals(20, Item.slots.size)
-        assertEquals(60, Item.entries.size)
+    @Test fun everyThingStandsInOneOfItsPlaces() {
+        // the twenty, then the tree and the bean bag (#70, #47)
+        assertEquals(22, Item.slots.size)
+        assertEquals(62, Item.entries.size)
         for (i in Item.entries) {
             assertTrue(i.name, i.slot in Item.slots)
             for (ru in listOf(true, false)) assertTrue(i.name, i.name(ru).isNotBlank())

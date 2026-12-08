@@ -145,8 +145,14 @@ fun SettingsPage(st: Studio, nav: Nav) {
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            val n = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { Backup.read(ctx, co.db.dao(), co.settings, it) } }.getOrNull() }
-            nav.toast(if (n == null) (if (ru) "Это не копия Songling" else "That isn't a Songling backup") else (if (ru) "Восстановлено: ${Words.plays(n, true)}" else "Restored: ${Words.plays(n, false)}"))
+            val r = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)!!.use { Backup.read(ctx, co.db.dao(), co.settings, it) } } }
+            val n = r.getOrNull()
+            // Not a backup at all, or a backup that broke on its way (#71): the second says what to do, and nothing here was lost.
+            nav.toast(when {
+                n != null -> if (ru) "Восстановлено: ${Words.plays(n, true)}" else "Restored: ${Words.plays(n, false)}"
+                r.exceptionOrNull() is Backup.NotBackup -> if (ru) "Это не копия Songling" else "That isn't a Songling backup"
+                else -> if (ru) "Копия повреждена или не докачалась – попробуй другую. Всё, что было, на месте." else "The backup is damaged or cut short – try another. Nothing here was changed."
+            })
         }
     }
     val apps = rememberPlayers()
@@ -330,19 +336,24 @@ fun ImportPage(st: Studio, nav: Nav) {
             withContext(Dispatchers.IO) {
                 for (u in uris) runCatching {
                     val name = ctx.contentResolver.query(u, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null } ?: u.lastPathSegment.orEmpty()
-                    val r = ctx.contentResolver.openInputStream(u)!!.use { Import.read(name, it) }
-                    if (r.format.isNotEmpty()) formats += r.format
-                    seen += r.plays.size
+                    val dao = co.db.dao()
                     // Listens already written – heard here or brought over before – aren't counted twice.
-                    val fresh = Import.fresh(r.plays, co.db.dao().playList())
-                    same += r.plays.size - fresh.size
-                    for (chunk in fresh.chunked(2000)) {
-                        added += co.db.dao().insertPlays(chunk).count { it > 0 }
-                        val dao = co.db.dao()
-                        for (p in chunk.distinctBy { it.artist }) dao.insertArtist(Artist(p.artist, Keys.mainArtist(p.artistName)))
-                        for (p in chunk.distinctBy { it.track }) dao.insertTrack(Track(p.track, p.title, p.artistName, album = p.album, albumName = p.albumName))
-                        for (p in chunk.filter { it.album.isNotEmpty() }.distinctBy { it.album }) dao.insertAlbum(Album(p.album, p.albumName, p.artistName))
+                    val dedup = Import.Fresh(dao.playList())
+                    // A piece at a time: a history of tens of megabytes never sits in memory whole (#78).
+                    val r = ctx.contentResolver.openInputStream(u)!!.use { input ->
+                        Import.read(name, input, 2000) { batch ->
+                            seen += batch.size
+                            val fresh = dedup.of(batch)
+                            same += batch.size - fresh.size
+                            kotlinx.coroutines.runBlocking {
+                                added += dao.insertPlays(fresh).count { it > 0 }
+                                for (p in fresh.distinctBy { it.artist }) dao.insertArtist(Artist(p.artist, Keys.mainArtist(p.artistName)))
+                                for (p in fresh.distinctBy { it.track }) dao.insertTrack(Track(p.track, p.title, p.artistName, album = p.album, albumName = p.albumName))
+                                for (p in fresh.filter { it.album.isNotEmpty() }.distinctBy { it.album }) dao.insertAlbum(Album(p.album, p.albumName, p.artistName))
+                            }
+                        }
                     }
+                    if (r.format.isNotEmpty()) formats += r.format
                 }
             }
             busy = false

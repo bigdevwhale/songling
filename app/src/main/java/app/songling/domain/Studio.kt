@@ -116,6 +116,13 @@ class Studio(
         // The artist's tags (MusicBrainz) when the song and its album say nothing useful.
         return guess.firstOrNull { it != Genre.OTHER } ?: artists[p.artist]?.tagGenre ?: guess.firstOrNull()
     }
+    /**
+     * An album's genre as its listens count it (#19): told by hand for the album, else the artist's told by hand,
+     * else the catalogue's guess. Changing the artist's genre moves every album not set by hand along with it.
+     */
+    fun albumGenre(a: Album): Genre? = if (a.pinned && a.genre != null) a.genre else artists[a.artist]?.genre ?: a.genre
+    /** An album's genre of one's own: its own, else the artist's – the same order [ownOf] goes in. */
+    fun albumOwn(a: Album): String = a.own.ifEmpty { artists[a.artist]?.own.orEmpty() }
     fun yearOf(p: Play): Int? = tracks[p.track]?.year ?: albums[p.album]?.year
     /**
      * Genres told beside the main one (#23), as tokens: a [Genre] name or «own:<id>». The song's own list when its

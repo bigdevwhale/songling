@@ -312,8 +312,9 @@ fun ShopPage(st: Studio, nav: Nav) {
         items = if (tryItem != null) owned + tryItem!! else owned,
         hour = zoned.hour, minute = zoned.minute, playing = true,
         spines = st.wholeRuns.map { it.first }.distinct().takeLast(42).map { k -> st.albums[k]?.genre?.argb?.toInt() ?: (0xFF8A7A6A).toInt() },
-        pet = st.look(false),
-        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now,
+        // No pet while furnishing: it would stand in front of what's being moved (#81).
+        pet = null,
+        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings,
     )
     // Choosing what stands in a place happens under the room, so the room is seen while choosing.
     val scroll = rememberScrollState()
@@ -321,7 +322,7 @@ fun ShopPage(st: Studio, nav: Nav) {
     Page(t("Обустроить логово", "Furnish the den"), nav::close, scroll) {
         app.songling.ui.components.FirstVisit(app.songling.ui.components.Tip.SHOP, st.s)
         Box(Modifier.fillMaxWidth().paper(24.dp, 4.dp).clip(RoundedCornerShape(24.dp)).background(C.surface).padding(6.dp).clip(RoundedCornerShape(18.dp))) {
-            app.songling.ui.components.DenView(den)
+            MovableDen(den)
             Text(t("медиаторов: ${st.plectrums}", "plectrums: ${st.plectrums}"), style = T.Small.copy(color = C.onAmber),
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(C.amber).padding(horizontal = 10.dp, vertical = 4.dp))
         }
@@ -342,6 +343,9 @@ fun ShopPage(st: Studio, nav: Nav) {
                 // Each pet has a room of its own (#26): say whose this one is.
                 st.pet?.let { p -> Text(t("Это комната питомца ${p.pet.title(true)} – у каждого питомца своя.", "This is ${p.pet.title(false)}'s room – each pet has its own."), style = T.Strong) }
                 Text(t("Нажми на вещь – она появится в комнате. Понравится – купи.", "Tap a thing to try it in the room. Like it? Buy it."), style = T.Muted)
+                // Moving things (#81): told here, where furnishing happens; a way back when it went too far.
+                Text(t("Купленное можно переставить: удерживай вещь в комнате и тащи, куда хочешь.", "Things can be moved: hold one in the room and drag it where you like."), style = T.Small)
+                if (st.s.moved.isNotEmpty()) Btn(t("Вернуть вещи на свои места", "Put everything back in place"), { co.write { settings.update { it.copy(moved = emptyMap()) } } }, kind = Kind.GHOST, small = true)
             }
         }
         place?.let { p ->

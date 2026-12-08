@@ -267,6 +267,22 @@ interface MusicDao {
     @Update suspend fun update(g: Goal)
     @Delete suspend fun delete(g: Goal)
 
+    /**
+     * A backup in place of everything, all or nothing: if anything fails halfway, what was here stays as it was (#71).
+     * Returns the pets' new ids, in the order given.
+     */
+    @Transaction
+    suspend fun restore(plays: List<Play>, albums: List<Album>, artists: List<Artist>, tracks: List<Track>, pets: List<Pet>, goals: List<Goal>): List<Long> {
+        wipe()
+        for (c in plays.chunked(2000)) insertPlays(c)
+        for (a in albums) upsert(a)
+        for (a in artists) upsert(a)
+        for (t in tracks) upsert(t)
+        val ids = pets.map { insert(it) }
+        for (g in goals) insert(g)
+        return ids
+    }
+
     @Transaction
     suspend fun wipe() { clearPlays(); clearAlbums(); clearArtists(); clearTracks(); clearPets(); clearGoals() }
     @Query("DELETE FROM plays") suspend fun clearPlays()

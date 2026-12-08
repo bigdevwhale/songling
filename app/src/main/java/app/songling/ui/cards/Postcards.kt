@@ -38,6 +38,7 @@ import app.songling.ui.art.PetArt
 import app.songling.ui.art.toBitmap
 import app.songling.ui.den.Posters
 import app.songling.ui.den.look
+import app.songling.ui.den.movedThings
 import app.songling.ui.title
 import java.time.DayOfWeek
 import java.time.Instant
@@ -157,6 +158,7 @@ object Postcards {
             items = Item.entries.filter { it.name in st.s.bought && it.name !in st.s.hidden }.toSet(),
             hour = zoned.hour, minute = zoned.minute, spines = spines, posters = posters, playing = true,
             pet = st.look(true), outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, drawPet = true,
+            moved = st.movedThings,
         )
         val b = Buf(DenArt.W, DenArt.H, Buf.FINE)
         DenArt.draw(b, look, 24)

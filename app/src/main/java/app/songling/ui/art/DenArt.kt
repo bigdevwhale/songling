@@ -29,6 +29,8 @@ data class DenLook(
     val now: Long = System.currentTimeMillis(),
     /** Draw the pet into the picture (widgets, shop thumbnails); the den screen lays a moving one on top. */
     val drawPet: Boolean = false,
+    /** Things moved by hand (#81): a place and how far, in den pixels. */
+    val moved: Map<Item, Pair<Int, Int>> = emptyMap(),
 )
 
 /**
@@ -47,7 +49,43 @@ object DenArt {
     const val PET_X = W / 2 - PetArt.W / 2
     const val PET_Y = H - PetArt.H - 6
 
-    fun draw(b: Buf, d: DenLook, tick: Int) {
+    fun draw(b: Buf, d: DenLook, tick: Int) = moved(d) { drawRoom(b, d, tick) }
+
+    /** Runs [f] with the things of [d] where they were moved to (#81); the shelf's absence moves its things too. */
+    private inline fun <T> moved(d: DenLook, f: () -> T): T {
+        Drawn.shift.set(d.moved.entries.associate { (k, v) -> k.slot.sprite to intArrayOf(v.first, v.second) })
+        Drawn.noShelf.set(Item.SHELF !in Item.placed(d.items))
+        try { return f() } finally { Drawn.shift.set(emptyMap()) }
+    }
+
+    /** The places from the top of the room down to the floor, as a finger meets them: what's drawn last first. */
+    private val TOPMOST = listOf(Item.DISCO, Item.CANDLES, Item.BONGOS, Item.METRONOME, Item.GRAMOPHONE, Item.PLANT, Item.BEANBAG, Item.TURNTABLE, Item.TREE, Item.SPEAKERS, Item.LAVA,
+        Item.CASSETTES, Item.SHELF, Item.RUG, Item.GOLD_RECORD, Item.GUITAR, Item.HEADPHONES, Item.NEON, Item.CLOCK, Item.GARLAND, Item.POSTER, Item.STARS)
+
+    private fun names(slot: Item, v: Item) = if (slot == Item.POSTER) listOf("poster", "band") else listOf(v.sprite)
+
+    /** The place whose thing is under the den pixel (x, y), or null for bare wall and floor (#81). */
+    fun itemAt(d: DenLook, x: Int, y: Int): Item? = moved(d) {
+        val at = Item.placed(d.items)
+        TOPMOST.firstOrNull { slot -> at[slot]?.let { v -> names(slot, v).any { Drawn.hit(it, x, y) } } == true }
+    }
+
+    /** How far the thing in [slot] can go: kept whole inside the room. */
+    fun clamp(d: DenLook, slot: Item, dx: Int, dy: Int): Pair<Int, Int> = moved(d.copy(moved = d.moved - slot)) {
+        val v = Item.placed(d.items)[slot] ?: return@moved 0 to 0
+        val ps = names(slot, v).flatMap { Drawn.places(it) }
+        if (ps.isEmpty()) return@moved 0 to 0
+        val x0 = ps.minOf { it[0] }; val y0 = ps.minOf { it[1] }; val x1 = ps.maxOf { it[0] + it[2] }; val y1 = ps.maxOf { it[1] + it[3] }
+        dx.coerceIn(-x0, W - x1) to dy.coerceIn(-y0, H - y1)
+    }
+
+    /** The two poster frames where they hang now: x, y, w, h. */
+    fun posterRects(d: DenLook): List<IntArray> {
+        val s = d.moved[Item.POSTER] ?: return POSTER_RECTS
+        return POSTER_RECTS.map { r -> intArrayOf(r[0] + s.first, r[1] + s.second, r[2], r[3]) }
+    }
+
+    private fun drawRoom(b: Buf, d: DenLook, tick: Int) {
         b.clear()
         // What stands in each place: the place's own thing, or another one bought for it.
         val at = Item.placed(d.items)
@@ -57,8 +95,6 @@ object DenArt {
             val v = at[place] ?: return
             if (v == place) draw() else variant(b, d, v, tick)
         }
-        // Without the shelf, what stands on it goes to the window sill instead of hanging in the air.
-        Drawn.noShelf.set(Item.SHELF !in at)
         if (!Drawn.put(b, "wall_" + d.wall.name.lowercase())) room(b, d)
         window(b, d, tick)
         // The drawn things (tools/den.py) where there are pictures of them; the ones drawn in code otherwise.
@@ -76,7 +112,9 @@ object DenArt {
         other(Item.CASSETTES) { if (!Drawn.put(b, "cassettes")) cassettes(b) }
         other(Item.LAVA) { if (Drawn.put(b, "lava")) wax(b, tick) else lava(b, tick) }
         other(Item.SPEAKERS) { if (Drawn.put(b, "speakers")) cones(b, d.playing, tick) else speakers(b, d.playing, tick) }
+        other(Item.TREE) { if (Drawn.put(b, "tree")) { Drawn.twinkle(b, "tree", tick); Drawn.glow(b, "tree", rgb(0xFFC060), .03f) } }
         other(Item.TURNTABLE) { if (Drawn.put(b, "turntable")) record(b, d, tick) else turntable(b, d, tick) }
+        other(Item.BEANBAG) { Drawn.put(b, "beanbag") }
         other(Item.PLANT) { if (!Drawn.sway(b, "plant", if ((tick / 12) % 2 == 0) 0 else 1)) plant(b, tick) }
         other(Item.GRAMOPHONE) { if (!Drawn.put(b, "gramophone")) gramophone(b) }
         other(Item.METRONOME) { Drawn.put(b, "metronome") }
@@ -132,6 +170,8 @@ object DenArt {
         Item.BONGOS -> intArrayOf(0, 112, 30, 20)
         Item.GUITAR -> intArrayOf(45, 8, 24, 52)
         Item.GOLD_RECORD -> intArrayOf(145, 55, 24, 24)
+        Item.TREE -> intArrayOf(26, 74, 30, 50)
+        Item.BEANBAG -> intArrayOf(158, 106, 42, 26)
         else -> intArrayOf(0, 0, W, H)
     }
 
@@ -476,7 +516,7 @@ object DenArt {
 
     /** The two frames with their pictures: the picture first, the frame over it. */
     private fun framed(b: Buf, d: DenLook) {
-        val p = POSTER_RECTS[0]; val q = POSTER_RECTS[1]
+        val rs = posterRects(d); val p = rs[0]; val q = rs[1]
         val art = d.posters.getOrNull(0)
         if (art != null) b.blitScaled(art, p[0], p[1], p[2], p[3])
         else for (y in 0 until p[3]) for (x in 0 until p[2]) b.p(p[0] + x, p[1] + y, mix(rgb(0xE2584A), rgb(0x6A3A8A), (x + y) / (2f * p[2])))
@@ -576,18 +616,48 @@ object DenArt {
         private val ON_SHELF = mapOf("lava" to intArrayOf(86, 2), "cassettes" to intArrayOf(90, 2))
 
         /** The place each other thing stands in, by picture: what moves with the shelf moves for them too. */
-        private val PLACE_OF = Item.entries.associate { it.sprite to it.slot.sprite }
+        private val PLACE_OF = Item.entries.associate { it.sprite to it.slot.sprite } + ("band" to "poster")
+
+        /** Things moved by hand in the den being drawn (on this thread), by their place's picture (#81). */
+        val shift: ThreadLocal<Map<String, IntArray>> = ThreadLocal.withInitial { emptyMap() }
 
         /** Where [name] stands: x, y, w, h, flipped (1 or 0), once for each place. */
         fun places(name: String): List<IntArray> {
             val move = if (noShelf.get() == true) ON_SHELF[name] ?: ON_SHELF[PLACE_OF[name]] else null
+            val s = shift.get()?.get(PLACE_OF[name] ?: name)
             return table.filter { it.first == name }.map { (_, v) ->
                 val p = if (v.size >= 5) v.copyOf() else v + 0
                 if (move != null) { p[0] += move[0]; p[1] += move[1] }
+                if (s != null) { p[0] += s[0]; p[1] += s[1] }
                 p
             }
         }
-        fun spot(name: String): IntArray? = table.firstOrNull { it.first == name }?.second
+
+        /** A spot the app draws into, moved with its thing: whole points, a row of x's or of y's, or (the cone) relative. */
+        fun spot(name: String): IntArray? {
+            val v = table.firstOrNull { it.first == name }?.second ?: return null
+            val s = shift.get()?.get(name.substringBefore('.')) ?: return v
+            return when (name) {
+                "shelf.x" -> IntArray(v.size) { v[it] + s[0] }
+                "shelf.rows" -> IntArray(v.size) { v[it] + s[1] }
+                "speakers.cone" -> v
+                else -> v.copyOf().also { it[0] += s[0]; it[1] += s[1] }
+            }
+        }
+
+        /** Whether [name] has a painted pixel at, or a pixel or two around, the den pixel (x, y). */
+        fun hit(name: String, x: Int, y: Int): Boolean {
+            val o = buf(name) ?: return false
+            for (p in places(name)) {
+                val lx = x - p[0]; val ly = y - p[1]
+                if (lx < -2 || ly < -2 || lx > p[2] + 1 || ly > p[3] + 1) continue
+                for (yy in ly - 2..ly + 2) for (xx in lx - 2..lx + 2) {
+                    if (xx !in 0 until o.w || yy !in 0 until o.h) continue
+                    if (o.get(if (p[4] == 1) o.w - 1 - xx else xx, yy) ushr 24 != 0) return true
+                }
+            }
+            return false
+        }
         fun has(name: String) = buf(name) != null
 
         private fun buf(name: String): Buf? = synchronized(bufs) {

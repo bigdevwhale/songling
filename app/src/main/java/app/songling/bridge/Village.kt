@@ -138,6 +138,7 @@ class VillageProvider : ContentProvider() {
             wall = Wall.entries.firstOrNull { it.name == s.wall } ?: Wall.PLUM,
             items = Item.entries.filter { it.name in s.bought && it.name !in s.hidden }.toSet(),
             hour = now.hour, minute = now.minute, spines = SPINES, playing = false,
+            moved = s.moved.mapNotNull { (k, v) -> Item.entries.firstOrNull { it.name == k }?.let { it to v } }.toMap(),
         )
         val b = Buf(DenArt.W, DenArt.H, Buf.FINE)
         DenArt.draw(b, look, 0)

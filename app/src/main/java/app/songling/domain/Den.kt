@@ -1,8 +1,8 @@
 package app.songling.domain
 
 /**
- * Things for the den, bought with plectrums. Each stands in a place of the room; the first twenty are the places
- * themselves, the rest other things for the same places ([slot]), of which the room shows one at a time.
+ * Things for the den, bought with plectrums. Each stands in a place of the room; the first twenty (and the last
+ * two) are the places themselves, the rest other things for the same places ([slot]), of which the room shows one at a time.
  */
 enum class Item(val price: Int, private val of: String? = null, private val light: Boolean = false) {
     RUG(20), PLANT(20), GARLAND(25, light = true), CANDLES(25, light = true), POSTER(30), CASSETTES(35), LAVA(35, light = true), STARS(40),
@@ -26,7 +26,9 @@ enum class Item(val price: Int, private val of: String? = null, private val ligh
     MARACAS(30, "METRONOME"), BELL(30, "METRONOME"),
     POUF(45, "BONGOS"), DRUM(60, "BONGOS"),
     VIOLIN(75, "GUITAR"), BANJO(70, "GUITAR"), UKULELE(55, "GUITAR"),
-    PLATINUM_RECORD(120, "GOLD_RECORD"), TICKET(40, "GOLD_RECORD");
+    PLATINUM_RECORD(120, "GOLD_RECORD"), TICKET(40, "GOLD_RECORD"),
+    // Places of their own, asked for: a New Year tree (#70) and a bean bag behind the monstera (#47).
+    TREE(60, light = true), BEANBAG(55);
 
     /** The place it stands in: one of the first twenty. */
     val slot: Item get() = of?.let { valueOf(it) } ?: this
@@ -99,6 +101,8 @@ enum class Item(val price: Int, private val of: String? = null, private val ligh
         UKULELE -> Words.t(ru, "Укулеле", "Ukulele")
         PLATINUM_RECORD -> Words.t(ru, "Платиновый диск", "Platinum record")
         TICKET -> Words.t(ru, "Билет с концерта", "Concert ticket")
+        TREE -> Words.t(ru, "Новогодняя ёлка", "New Year tree")
+        BEANBAG -> Words.t(ru, "Кресло-мешок", "Bean bag")
     }
 
     fun note(ru: Boolean) = when (this) {
@@ -129,6 +133,8 @@ enum class Item(val price: Int, private val of: String? = null, private val ligh
         UKULELE -> Words.t(ru, "Висит на стене у окна", "On the wall by the window")
         PLATINUM_RECORD -> Words.t(ru, "В рамке над проигрывателем", "Framed above the turntable")
         TICKET -> Words.t(ru, "В рамке над проигрывателем", "Framed above the turntable")
+        TREE -> Words.t(ru, "Гирлянда на ней мигает", "Its fairy lights twinkle")
+        BEANBAG -> Words.t(ru, "За монстерой, мягкое и мятое", "Behind the monstera, soft and squashed")
         else -> ""
     }
 

@@ -69,6 +69,8 @@ lantern 81 48 14 16
 snow_globe 80 48 15 16
 maracas 67 51 12 13
 bell 68 46 10 18
+tree 28 76 26 46
+beanbag 160 108 40 23
 turntable.label 170 86 4 3
 speakers.cone 7 25 4
 shelf.x 13 42
