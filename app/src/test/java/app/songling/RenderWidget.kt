@@ -53,5 +53,9 @@ class RenderWidget {
         shot("tape", PlayerArt.tape(cover, 0xFFC8743C.toInt()), "Так закалялась сталь", "Гражданская оборона · Всё идёт по плану")
         shot("record-none", PlayerArt.record(null, 0xFFC8743C.toInt()), "Ничего не играет", "Включи музыку – питомец услышит")
         shot("tape-none", PlayerArt.tape(null, 0xFFC8743C.toInt()), "Ничего не играет", "Включи музыку – питомец услышит")
+        // #89: the pet sits where the cover was
+        val pet = PlayerArt.petOf(app.songling.ui.art.Look(app.songling.domain.Species.LONGEAR, app.songling.domain.Stage.YOUNG))
+        shot("pet-record", PlayerArt.withPet(pet, 0xFFC8743C.toInt(), false), "Goodbye", "Seungmin · SKZ-REPLAY")
+        shot("pet-tape", PlayerArt.withPet(pet, 0xFFC8743C.toInt(), true), "Goodbye", "Seungmin · SKZ-REPLAY")
     }
 }

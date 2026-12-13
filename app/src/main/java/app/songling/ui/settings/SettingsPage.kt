@@ -363,8 +363,22 @@ fun ImportPage(st: Studio, nav: Nav) {
         }
     }
     Page(t("Перенести историю", "Bring history over"), nav::close) {
-        Text(t("Прошлые прослушивания попадут в статистику, на полку и в календарь. Питомцу они не достанутся – он ест только то, что слушает вместе с тобой. Зато яйца, которые открываются по истории, найдутся сразу.",
+        val feeds = st.s.importFeeds
+        Text(if (feeds) t("Прошлые прослушивания попадут в статистику, на полку и в календарь. Питомцы съедят то, что ты слушал, пока они были с тобой; всё, что было раньше, им не достанется. Яйца, которые открываются по истории, найдутся сразу.",
+            "Past listens go into the stats, the shelf and the calendar. Pets eat what you played while they were out; anything earlier feeds nobody. Eggs that open by your history are found at once.")
+            else t("Прошлые прослушивания попадут в статистику, на полку и в календарь. Питомцу они не достанутся – он ест только то, что слушает вместе с тобой. Зато яйца, которые открываются по истории, найдутся сразу.",
             "Past listens go into the stats, the shelf and the calendar. The pet doesn't eat them – only what it hears with you – but eggs that open by your history are found at once."), style = T.Muted)
+        // For those who listen mostly on a computer or another device and bring it over by hand (#90)
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(t("Слушаю не с телефона", "I listen off the phone"), style = T.Name)
+                    Text(t("Питомцы едят и импортированное – то, что ты слушал на компьютере или другом устройстве, пока они были с тобой.",
+                        "Pets eat imported listens too – what you played on a computer or another device while they were out."), style = T.Small)
+                }
+                Toggle(feeds) { v -> co.write { settings.update { it.copy(importFeeds = v) } } }
+            }
+        }
         Card {
             Text("Spotify", style = T.Name)
             Text(t("На сайте Spotify: Аккаунт → Конфиденциальность → «Расширенная история потоковой передачи». Через несколько дней придёт архив – выбери его целиком (zip) или файлы Streaming_History_Audio.",

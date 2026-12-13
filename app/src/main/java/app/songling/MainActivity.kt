@@ -41,5 +41,6 @@ class MainActivity : AppCompatActivity() {
         // Access on but nothing heard: the system dropped the listener and didn't bind it again (#7).
         if (!BuildConfig.DEMO && container.tracker.enabled() && !container.tracker.connected.value) app.songling.listen.Listener.rebind(this)
         app.songling.widget.DenWidget.refresh(this)
+        app.songling.widget.PlayerWidget.refresh(this)
     }
 }

@@ -43,6 +43,38 @@ object PlayerArt {
         return b
     }
 
+    /**
+     * The pet in place of the cover (#89): it sits on the record (or in front of the tape), big and pixel-sharp,
+     * with a soft shadow under it. The record's label keeps the accent colour, so the pet is the picture.
+     */
+    /** A pet's frame as a bitmap, cropped to what's drawn. */
+    fun petOf(look: app.songling.ui.art.Look): Bitmap {
+        val b = app.songling.ui.art.PetArt.frame(look, 0)
+        val full = Bitmap.createBitmap(b.d, b.fw, b.fh, Bitmap.Config.ARGB_8888)
+        var l = full.width; var t = full.height; var r = -1; var bo = -1
+        for (y in 0 until full.height) for (x in 0 until full.width) if (full.getPixel(x, y) ushr 24 > 16) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > bo) bo = y }
+        return if (r < 0) full else Bitmap.createBitmap(full, l, t, r - l + 1, bo - t + 1)
+    }
+
+    fun withPet(pet: Bitmap, accent: Int, tape: Boolean): Bitmap {
+        val base = if (tape) tape(null, accent) else record(null, accent)
+        val b = base.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // dim the record a little, so the pet stands out
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP)
+        p.color = Color.argb(70, 20, 16, 16); c.drawRect(0f, 0f, b.width.toFloat(), b.height.toFloat(), p)
+        p.xfermode = null
+        val k = minOf(b.width * .86f / pet.width, b.height * .86f / pet.height)
+        val w = pet.width * k; val h = pet.height * k
+        val left = (b.width - w) / 2; val top = b.height * .97f - h
+        p.color = Color.argb(90, 0, 0, 0)
+        c.drawOval(RectF(b.width / 2f - w * .32f, b.height * .93f, b.width / 2f + w * .32f, b.height * .99f), p)
+        c.drawBitmap(pet, null, RectF(left, top, left + w, top + h), Paint())   // no filtering: pixels stay crisp
+        base.recycle()
+        return b
+    }
+
     fun tape(cover: Bitmap?, accent: Int): Bitmap {
         val w = S; val h = (S * .66f).toInt()
         val b = Bitmap.createBitmap(w, S, Bitmap.Config.ARGB_8888)

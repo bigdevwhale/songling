@@ -115,6 +115,10 @@ fun entries(st: Studio, tab: ShelfTab): List<Entry> = when (tab) {
     ShelfTab.HISTORY -> emptyList()
 }
 
+/** The filters of one tab (#85): each tab keeps its own, so «heard whole» on albums doesn't empty the songs. */
+private data class Filters(val genres: Set<Genre> = emptySet(), val owns: Set<String> = emptySet(), val decades: Set<Int> = emptySet(),
+    val rated: Boolean = false, val whole: Boolean = false)
+
 @Composable
 fun ShelfScreen(st: Studio, nav: Nav) {
     val ru = LocalRu.current
@@ -135,6 +139,15 @@ fun ShelfScreen(st: Studio, nav: Nav) {
     var wholeOnly by rememberSaveable { mutableStateOf(false) }
     var wishOnly by rememberSaveable { mutableStateOf(st.s.shelfFirst == ShelfTab.WISH.name) }
     var sheet by remember { mutableStateOf(0) }
+    // switching tabs puts this tab's filters away and takes out the other's (#85)
+    val kept = remember { HashMap<ShelfTab, Filters>() }
+    fun goTab(to: ShelfTab) {
+        if (to == tab) return
+        kept[tab] = Filters(genres, owns, decades, rated, wholeOnly)
+        val f = kept[to] ?: Filters()
+        genres = f.genres; owns = f.owns; decades = f.decades; rated = f.rated; wholeOnly = f.whole
+        tab = to
+    }
 
     val all = remember(st, tab) { entries(st, tab) }
     val nq = Keys.norm(q)
@@ -157,7 +170,7 @@ fun ShelfScreen(st: Studio, nav: Nav) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        app.songling.ui.components.Tabs(listOf(t("Альбомы", "Albums"), t("Синглы", "Singles"), t("Песни", "Songs"), t("Артисты", "Artists")), shown.indexOf(tab), { tab = shown[it] })
+        app.songling.ui.components.Tabs(listOf(t("Альбомы", "Albums"), t("Синглы", "Singles"), t("Песни", "Songs"), t("Артисты", "Artists")), shown.indexOf(tab), { goTab(shown[it]) })
         app.songling.ui.components.FirstVisit(app.songling.ui.components.Tip.SHELF, st.s, Modifier.padding(top = 8.dp))
         val active = genres.size + owns.size + decades.size + listOf(rated, wholeOnly).count { it }
         Field(q, { q = it }, t("Поиск", "Search"), Modifier.padding(top = 10.dp), search = true)

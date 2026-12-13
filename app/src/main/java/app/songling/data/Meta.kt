@@ -207,7 +207,13 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
         val body = get("https://musicbrainz.org/ws/2/artist/?fmt=json&limit=5&query=${enc("artist:\"$q\" OR alias:\"$q\"")}")
         if (body == null) { dao.upsert(a.copy(checked = later)); return }  // offline or busy: again in an hour
         val arr = runCatching { JSONObject(body).optJSONArray("artists") }.getOrNull()
-        val o = arr?.let { (0 until it.length()).map { i -> it.getJSONObject(i) }.firstOrNull { x -> x.optInt("score") >= 80 && named(x, a.name) } }
+        val now0 = dao.artist(a.key) ?: a
+        val hits = arr?.let { (0 until it.length()).map { i -> it.getJSONObject(i) }.filter { x -> x.optInt("score") >= 80 && named(x, a.name) } }.orEmpty()
+        // Namesakes (#86): «Samson» the band and Samson a pianist. The one whose tags fit the genre we know wins; with
+        // nothing to tell them apart the first is kept for the genre and the country, but its life-span isn't trusted.
+        val fits = now0.genre?.let { g -> hits.firstOrNull { tagGenre(it) == g } }
+        val o = fits ?: hits.firstOrNull()
+        val unsure = fits == null && hits.size > 1
         val country = o?.optString("country")?.takeIf { it.length == 2 }
             ?: o?.optJSONObject("area")?.optJSONArray("iso-3166-1-codes")?.optString(0)?.takeIf { it.length == 2 }
             ?: o?.optJSONObject("begin-area")?.optJSONArray("iso-3166-1-codes")?.optString(0)?.takeIf { it.length == 2 }
@@ -215,12 +221,15 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
         // A person whose life-span has ended (MusicBrainz): the raven listens for them (#15). Bands that broke up don't count.
         val life = o?.optJSONObject("life-span")
         val type = o?.optString("type").orEmpty()
-        val ended = when { o == null -> 0; life?.optBoolean("ended") == true -> life.optString("end").take(4).toIntOrNull() ?: 1; else -> -1 }
+        val ended = when { o == null || unsure -> 0; life?.optBoolean("ended") == true -> life.optString("end").take(4).toIntOrNull() ?: 1; else -> -1 }
         val gone = if (type == "Person" && ended > 0) ended else -1
         val now = dao.artist(a.key) ?: a
-        dao.upsert(now.copy(checked = System.currentTimeMillis(), country = now.country.ifBlank { country }, gone = gone, tagGenre = tagGenre(o) ?: now.tagGenre,
-            styles = styles(o).joinToString(",").ifEmpty { now.styles }, type = type, gender = if (type == "Person") o?.optString("gender").orEmpty() else "",
-            born = life?.optString("begin")?.take(4)?.toIntOrNull() ?: 0, ended = ended))
+        val checkedNow = now.copy(checked = System.currentTimeMillis(), country = now.country.ifBlank { country }, tagGenre = tagGenre(o) ?: now.tagGenre,
+            styles = styles(o).joinToString(",").ifEmpty { now.styles })
+        // a life-span set by hand stays as it was put (#86)
+        dao.upsert(if (now.lifeSet) checkedNow else checkedNow.copy(gone = gone, type = if (unsure) "" else type,
+            gender = if (type == "Person" && !unsure) o?.optString("gender").orEmpty() else "",
+            born = if (unsure) 0 else life?.optString("begin")?.take(4)?.toIntOrNull() ?: 0, ended = ended))
     }
 
     /** Makes sure the catalogue rows exist for a new listen, so they get looked up. */

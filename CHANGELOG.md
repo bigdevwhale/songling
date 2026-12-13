@@ -6,6 +6,24 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.20.0] - 2026-12-13
+
+### Added
+- **A player widget with the pet (#89):** «Songling player with the pet» – the same player, with your pet sitting on the record or the tape where the cover was; it sleeps while the music is paused.
+- **Imports can feed the pets (#90):** «I listen off the phone» on the «Bring history over» page: imported listens (Last.fm, Spotify, ListenBrainz) from the time a pet was out feed it, as if heard together. Anything earlier still feeds nobody.
+- **A life-span by hand (#86):** an artist's «edit» has «Life-span»: a person or a band, here or not, the years – or not shown at all. Set by hand, the catalogue won't overwrite it; «As the catalogue says» brings its answer back.
+
+### Fixed
+- **Namesakes in the catalogue (#86):** when several artists share the name and the genre can't tell them apart, the life-span isn't shown instead of borrowing a namesake's (a living guitarist «died», a band became a pianist). Every artist is asked once more after the update.
+- **Shelf filters per tab (#85):** albums, singles, songs and artists each keep their own filters, so «heard whole» on albums no longer empties the songs and the artists.
+
+<!-- tg
+Новый виджет: тот же плеер, только вместо обложки на пластинке сидит питомец
+Слушаете не с телефона? В «Перенести историю» включите «Слушаю не с телефона» – питомцы будут есть импорт из Last.fm и Spotify
+Годы жизни артиста можно поправить вручную, а однофамильцев каталог больше не путает
+Фильтры на Полке теперь у каждого раздела свои
+-->
+
 ## [1.19.0] - 2026-12-08
 
 ### Added

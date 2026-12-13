@@ -245,6 +245,7 @@ fun ArtistSheet(st: Studio, key: String, nav: Nav) {
             GenrePick(st, a.genre, a.own, { save(a.copy(genre = it, own = "")) }, { save(a.copy(own = it)) })
             Field(country, { country = it.uppercase().filter(Char::isLetter).take(2) }, t("Страна, код из двух букв (RU, GB, US…)", "Country, two-letter code (GB, US, JP…)"))
             Btn(t("Сохранить страну", "Save the country"), { save(a.copy(country = country, checked = System.currentTimeMillis())) }, kind = BtnKind.SOFT, small = true)
+            LifeEdit(a) { save(it) }
         }
         val albums = tl?.albums?.map { it to (st.byAlbum[it]?.ms ?: 0L) }?.sortedByDescending { it.second }.orEmpty() +
             st.albums.values.filter { it.artist == key && tl?.albums?.contains(it.key) != true }.map { it.key to 0L }
@@ -286,6 +287,41 @@ fun ArtistSheet(st: Studio, key: String, nav: Nav) {
         }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = if (sure) BtnKind.CORAL else BtnKind.GHOST)
         if (sure) Text(t("Уйдут его прослушивания, песни и альбомы – из статистики, времени питомца и заданий. Песни, где он только гость (feat.), останутся у главного артиста.",
             "Their listens, songs and albums go – from the statistics, the pet's time and the goals. Songs where they're only a guest (feat.) stay with the lead artist."), style = T.Small)
+    }
+}
+
+/**
+ * The life-span by hand (#86): the catalogue sometimes takes a namesake – a living guitarist «died», a band became a
+ * pianist. A person or a band, here or not, the years; or not shown at all; or back to what the catalogue says.
+ */
+@Composable
+private fun LifeEdit(a: Artist, save: (Artist) -> Unit) {
+    val ru = LocalRu.current
+    var person by remember(a.key) { mutableStateOf(a.type.isEmpty() || a.type == "Person") }
+    var here by remember(a.key) { mutableStateOf(a.ended <= 0) }
+    var born by remember(a.key) { mutableStateOf(a.born.takeIf { it > 0 }?.toString().orEmpty()) }
+    var ended by remember(a.key) { mutableStateOf(a.ended.takeIf { it > 1 }?.toString().orEmpty()) }
+    Section(t("Годы жизни", "Life-span"), if (a.lifeSet) t("указаны вручную", "set by hand") else null)
+    Flow {
+        Chip(t("человек", "a person"), person, { person = true })
+        Chip(t("группа", "a band"), !person, { person = false })
+    }
+    Flow {
+        Chip(if (person) t("жив", "alive") else t("вместе", "together"), here, { here = true })
+        Chip(if (person) t("умер", "died") else t("распались", "broke up"), !here, { here = false })
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(born, { born = it.filter(Char::isDigit).take(4) }, if (person) t("Год рождения", "Born") else t("Год основания", "Formed"), Modifier.weight(1f))
+        if (!here) Field(ended, { ended = it.filter(Char::isDigit).take(4) }, if (person) t("Год смерти", "Died") else t("Год распада", "Broke up"), Modifier.weight(1f))
+    }
+    Flow {
+        Btn(t("Сохранить годы", "Save the years"), {
+            val e = if (here) -1 else ended.toIntOrNull()?.takeIf { it > 1 } ?: 1
+            save(a.copy(lifeSet = true, type = if (person) "Person" else "Group", gender = if (person) a.gender else "", born = born.toIntOrNull() ?: 0, ended = e,
+                gone = if (person && e > 0) e else -1))
+        }, kind = BtnKind.SOFT, small = true)
+        Btn(t("Не показывать", "Don't show"), { save(a.copy(lifeSet = true, type = "", born = 0, ended = 0, gone = -1)) }, kind = BtnKind.GHOST, small = true)
+        if (a.lifeSet) Btn(t("Как в каталоге", "As the catalogue says"), { save(a.copy(lifeSet = false, checked = 0)) }, kind = BtnKind.GHOST, small = true)
     }
 }
 

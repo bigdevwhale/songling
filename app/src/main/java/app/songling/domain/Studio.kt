@@ -543,12 +543,16 @@ class Studio(
         m
     }
 
-    /** Pets eat only what they heard: an imported history feeds nobody, though it stays in the statistics and the awards. */
+    /**
+     * Pets eat only what they heard: an imported history feeds nobody, though it stays in the statistics and the awards –
+     * unless the listener mostly plays off the phone and asked for it (#90): then an imported listen from the time a pet
+     * was out feeds that pet, as if heard together. History from before the pet came still feeds nobody.
+     */
     val pets: List<PetState> = petList.map { pet ->
         val ranges = spans(pet)
         var ms = 0L; var fav = 0L; var found = 0
         val g = HashMap<Genre, Long>()
-        for (p in plays) if (p.source != Source.IMPORT && ranges.any { p.at in it }) {
+        for (p in plays) if ((p.source != Source.IMPORT || s.importFeeds) && ranges.any { p.at in it }) {
             ms += p.ms
             if (liveFirst[p.artist] == p.at) found++
             val gg = genresOf(p)

@@ -19,6 +19,11 @@ import kotlinx.coroutines.launch
  * A player on the home screen, drawn as a record or a tape (as chosen in settings): what plays in any player,
  * with previous, play/pause and next. The buttons go to the player through its media session.
  */
+/** The player with the pet in place of the cover (#89); drawn by [PlayerWidget.refresh], its buttons go the same way. */
+class PetPlayerWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = PlayerWidget.refresh(context)
+}
+
 class PlayerWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
@@ -37,25 +42,57 @@ class PlayerWidget : AppWidgetProvider() {
         private var last = ""
         private var picture: android.graphics.Bitmap? = null
 
+        private var petKey = ""
+        private var petPicture: android.graphics.Bitmap? = null
+
+        /** The pet as a crisp bitmap, cropped to what's drawn (#89); null before an egg is chosen. */
+        private suspend fun petBitmap(ctx: Context, playing: Boolean): Pair<String, android.graphics.Bitmap>? {
+            val st = ctx.container.studio()
+            val p = st.pet ?: return null
+            val look = app.songling.ui.art.Look(p.species, p.stage, p.pet.shiny, p.form, sleeping = st.sleeping || !playing, windup = st.windup,
+                hatch = if (p.egg) p.fed / app.songling.domain.Stage.BABY.from.toFloat() else 0f)
+            val key = "${p.pet.id}|${p.species}|${p.stage}|${p.form}|${p.pet.shiny}|${look.sleeping}"
+            return key to PlayerArt.petOf(look)
+        }
+
         fun refresh(context: Context) {
             val ctx = context.applicationContext
             val manager = AppWidgetManager.getInstance(ctx)
             val ids = manager.getAppWidgetIds(ComponentName(ctx, PlayerWidget::class.java))
-            if (ids.isEmpty()) return
+            // the same player with the pet sitting where the cover was (#89)
+            val petIds = manager.getAppWidgetIds(ComponentName(ctx, PetPlayerWidget::class.java))
+            if (ids.isEmpty() && petIds.isEmpty()) return
             val tracker = ctx.container.tracker
             val np = tracker.now.value
             ctx.container.scope.launch {
                 val s = ctx.container.settings.now()
                 val ru = ctx.ru
                 val tape = s.look == "TAPE"
-                val views = RemoteViews(ctx.packageName, R.layout.widget_player)
-                val art = tracker.art() ?: np?.cover?.let { Covers.bitmap(ctx, it) }
-                // Redrawing the picture only when the song or the look changes keeps the updates light.
-                val key = "${np?.title}|${np?.artist}|${art != null}|$tape"
                 val accent = 0xFFC8743C.toInt()
-                if (key != last || picture == null) picture = if (tape) PlayerArt.tape(art, accent) else PlayerArt.record(art, accent)
-                last = key
-                views.setImageViewBitmap(R.id.art, picture)
+                if (ids.isNotEmpty()) {
+                    val art = tracker.art() ?: np?.cover?.let { Covers.bitmap(ctx, it) }
+                    // Redrawing the picture only when the song or the look changes keeps the updates light.
+                    val key = "${np?.title}|${np?.artist}|${art != null}|$tape"
+                    if (key != last || picture == null) picture = if (tape) PlayerArt.tape(art, accent) else PlayerArt.record(art, accent)
+                    last = key
+                    manager.updateAppWidget(ids, views(ctx, picture!!))
+                }
+                if (petIds.isNotEmpty()) {
+                    val pb = petBitmap(ctx, np?.playing == true)
+                    val key = (pb?.first ?: "none") + "|$tape"
+                    if (key != petKey || petPicture == null) petPicture = pb?.let { PlayerArt.withPet(it.second, accent, tape) } ?: if (tape) PlayerArt.tape(null, accent) else PlayerArt.record(null, accent)
+                    petKey = key
+                    manager.updateAppWidget(petIds, views(ctx, petPicture!!))
+                }
+            }
+        }
+
+        private fun views(ctx: Context, pic: android.graphics.Bitmap): RemoteViews {
+                val ru = ctx.ru
+                val tracker = ctx.container.tracker
+                val np = tracker.now.value
+                val views = RemoteViews(ctx.packageName, R.layout.widget_player)
+                views.setImageViewBitmap(R.id.art, pic)
                 if (np == null) {
                     views.setTextViewText(R.id.eyebrow, if (ru) "ТИШИНА" else "SILENCE")
                     views.setTextViewText(R.id.title, if (ru) "Ничего не играет" else "Nothing playing")
@@ -85,8 +122,7 @@ class PlayerWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 views.setOnClickPendingIntent(R.id.words, PendingIntent.getActivity(ctx, 5, Intent(ctx, MainActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-                manager.updateAppWidget(ids, views)
-            }
+                return views
         }
 
         private fun clock(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }

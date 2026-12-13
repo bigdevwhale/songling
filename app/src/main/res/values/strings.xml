@@ -6,6 +6,8 @@
     <string name="widget_den_description">Your pet and today\'s music</string>
     <string name="widget_player_name">Songling player</string>
     <string name="widget_player_description">A record or a tape with what plays in any player</string>
+    <string name="widget_pet_player_name">Songling player with the pet</string>
+    <string name="widget_pet_player_description">The player, with your pet sitting where the cover was</string>
     <string name="widget_player_art">The player</string>
     <string name="widget_prev">Previous</string>
     <string name="widget_toggle">Play or pause</string>

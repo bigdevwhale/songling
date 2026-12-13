@@ -80,6 +80,8 @@ data class Artist(
     @ColumnInfo(defaultValue = "0") val born: Int = 0,
     /** The year a person died or a band broke up (1 when it ended but the year isn't known); -1 still here; 0 unknown. */
     @ColumnInfo(defaultValue = "0") val ended: Int = 0,
+    /** The life-span was set by hand (#86): the catalogue mixed them up with a namesake, and asking again won't undo it. */
+    @ColumnInfo(defaultValue = "0") val lifeSet: Boolean = false,
 )
 
 /** An album, EP or single. Listening fills it in; it can also be put on the shelf by hand. */

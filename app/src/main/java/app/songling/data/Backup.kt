@@ -48,7 +48,7 @@ object Backup {
                     .put("wish", a.wish).put("added", a.added).put("pinned", a.pinned).put("note", a.note).put("own", a.own).put("aliases", a.aliases).put("more", a.more)
             })
             list("artists", dao.artists().first().map { a ->
-                JSONObject().put("key", a.key).put("name", a.name).put("country", a.country).put("genre", a.genre?.name ?: "").put("checked", a.checked).put("stars", a.stars).put("wish", a.wish).put("added", a.added).put("own", a.own).put("gone", a.gone).put("type", a.type).put("gender", a.gender).put("born", a.born).put("ended", a.ended)
+                JSONObject().put("key", a.key).put("name", a.name).put("country", a.country).put("genre", a.genre?.name ?: "").put("checked", a.checked).put("stars", a.stars).put("wish", a.wish).put("added", a.added).put("own", a.own).put("gone", a.gone).put("type", a.type).put("gender", a.gender).put("born", a.born).put("ended", a.ended).put("lifeSet", a.lifeSet)
             })
             list("tracks", dao.tracks().first().map { t ->
                 JSONObject().put("key", t.key).put("title", t.title).put("artist", t.artistName).put("album", t.album).put("albumName", t.albumName).put("number", t.number)
@@ -142,7 +142,7 @@ object Backup {
             }
             "artists" -> JsonStream.each(r) { a ->
                 o.artists += Artist(a.getString("key"), a.getString("name"), a.optString("country"), g(a.optString("genre")), if (a.has("type")) a.optLong("checked") else 0L, a.optInt("stars"), a.optBoolean("wish"), a.optLong("added"), a.optString("own"), a.optInt("gone"),
-                    type = a.optString("type"), gender = a.optString("gender"), born = a.optInt("born"), ended = a.optInt("ended"))
+                    type = a.optString("type"), gender = a.optString("gender"), born = a.optInt("born"), ended = a.optInt("ended"), lifeSet = a.optBoolean("lifeSet"))
             }
             "tracks" -> JsonStream.each(r) { t ->
                 o.tracks += Track(t.getString("key"), t.getString("title"), t.getString("artist"), album = t.optString("album"), albumName = t.optString("albumName"),
