@@ -86,12 +86,16 @@ class AppContainer(context: Context) {
         // In one go: a thousand albums one by one took a while, and the screens were worked out again for each.
         db.withTransaction {
             for (a in d.albumList()) {
-                if (a.pinned || a.genreName.isBlank() || (a.genre != null && a.genre != Genre.OTHER)) continue
-                val g = Genre.of(a.genreName) ?: continue
+                // musicals (#79) were filed under soundtracks
+                val g0 = Genre.of(a.genreName, a.title)
+                if (a.pinned || ((a.genreName.isBlank() || (a.genre != null && a.genre != Genre.OTHER)) && !(g0 == Genre.MUSICAL && a.genre == Genre.SOUNDTRACK))) continue
+                val g = g0 ?: continue
                 if (g != a.genre) d.upsert(a.copy(genre = g))
             }
         }
         d.lookAgainUntagged()
+        // what iTunes didn't have is asked on Deezer now (#93 #95)
+        d.lookAgainUnfound()
         settings.update { it.copy(genresRead = GENRES_READ) }
         kick()
     }
@@ -124,7 +128,7 @@ class AppContainer(context: Context) {
 }
 
 /** Raised when [Genre.of] learns names that change what the library's albums are (#64: Russian store names, folk tags). */
-const val GENRES_READ = 1
+const val GENRES_READ = 2
 
 class SonglingApp : Application() {
     lateinit var container: AppContainer

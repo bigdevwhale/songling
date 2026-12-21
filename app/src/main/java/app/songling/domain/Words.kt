@@ -224,6 +224,7 @@ object Words {
         Genre.AMBIENT -> t(ru, "эмбиент", "ambient")
         Genre.CLASSICAL -> t(ru, "классика", "classical")
         Genre.SOUNDTRACK -> t(ru, "саундтреки", "soundtracks")
+        Genre.MUSICAL -> t(ru, "мюзиклы", "musicals")
         Genre.FOLK -> t(ru, "фолк", "folk")
         Genre.COUNTRY -> t(ru, "кантри", "country")
         Genre.WORLD -> t(ru, "музыка мира", "world")
@@ -250,6 +251,7 @@ object Words {
         Genre.AMBIENT -> "эмбиента"
         Genre.CLASSICAL -> "классики"
         Genre.SOUNDTRACK -> "саундтреков"
+        Genre.MUSICAL -> "мюзиклов"
         Genre.FOLK -> "фолка"
         Genre.COUNTRY -> "кантри"
         Genre.WORLD -> "музыки мира"

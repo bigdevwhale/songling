@@ -84,6 +84,90 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
             }
         }
 
+        /**
+         * When iTunes has nothing (#93 #95): whole labels are missing from Apple's store (Cannibal Corpse), and so were
+         * their covers and genres. Yandex Music next – it answers in Russia, where most listeners are and where Deezer's
+         * catalogue is cut short – then Deezer, which answers everywhere else.
+         */
+        private fun ymOrNull(path: String): JSONObject? = get("https://api.music.yandex.net/$path")?.let { runCatching { JSONObject(it) }.getOrNull() }?.optJSONObject("result")
+
+        private fun ymCover(uri: String?) = uri?.takeIf { it.isNotBlank() }?.let { "https://" + it.replace("%%", "600x600") }
+
+        private fun ymArtist(o: JSONObject) = o.optJSONArray("artists")?.let { a -> (0 until a.length()).joinToString(", ") { a.getJSONObject(it).optString("name") } }.orEmpty()
+
+        private fun ymAlbum(id: Long): AltAlbum? {
+            val a = ymOrNull("albums/$id/with-tracks") ?: return null
+            val title = a.optString("title"); val n = a.optInt("trackCount")
+            val vols = a.optJSONArray("volumes")
+            val tracks = ArrayList<Triple<String, Long, Int>>()
+            if (vols != null) for (v in 0 until vols.length()) { val vol = vols.getJSONArray(v); for (i in 0 until vol.length()) vol.getJSONObject(i).let { tracks += Triple(it.optString("title"), it.optLong("durationMs"), tracks.size + 1) } }
+            val kind = when (a.optString("type")) { "single" -> Kind.SINGLE; else -> kindOf(title, n) }
+            val genre = a.optString("genre")
+            val found = Found(clean(title), ymArtist(a), a.optInt("year").takeIf { it > 0 }, genre, n, ymCover(a.optString("coverUri")), kind, id)
+            return AltAlbum(found, genre, tracks.sumOf { it.second }, tracks)
+        }
+
+        /** The album on Yandex Music by its artist and title. */
+        fun yandexAlbum(artist: String, title: String): AltAlbum? {
+            val arr = ymOrNull("search?type=album&page=0&text=" + enc("$artist ${clean(title)}").replace("+", "%20"))?.optJSONObject("albums")?.optJSONArray("results") ?: return null
+            val hits = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { close(it.optString("title"), title) && close(Keys.mainArtist(ymArtist(it)), Keys.mainArtist(artist)) }
+            val hit = hits.firstOrNull { Keys.norm(it.optString("title")) == Keys.norm(clean(title)) } ?: hits.firstOrNull() ?: return null
+            return ymAlbum(hit.optLong("id"))
+        }
+
+        /** A song on Yandex Music, with its album: (album, the song's number, its length). */
+        fun yandexTrack(artist: String, title: String): Triple<AltAlbum, Int, Long>? {
+            val arr = ymOrNull("search?type=track&page=0&text=" + enc("$artist $title").replace("+", "%20"))?.optJSONObject("tracks")?.optJSONArray("results") ?: return null
+            val hit = (0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { close(it.optString("title"), title) && close(Keys.mainArtist(ymArtist(it)), Keys.mainArtist(artist)) } ?: return null
+            val al = hit.optJSONArray("albums")?.optJSONObject(0) ?: return null
+            val n = al.optInt("trackCount"); val albumTitle = al.optString("title")
+            val genre = al.optString("genre")
+            val found = Found(clean(albumTitle), ymArtist(al).ifEmpty { artist }, al.optInt("year").takeIf { it > 0 }, genre, n, ymCover(al.optString("coverUri")),
+                if (al.optString("type") == "single") Kind.SINGLE else kindOf(albumTitle, n), al.optLong("id"))
+            val number = al.optJSONObject("trackPosition")?.optInt("index") ?: 0
+            return Triple(AltAlbum(found, genre, 0, emptyList()), number, hit.optLong("durationMs"))
+        }
+
+        private fun dzOrNull(path: String): JSONObject? = get("https://api.deezer.com/$path")?.let { runCatching { JSONObject(it) }.getOrNull() }?.takeIf { !it.has("error") }
+
+        private fun dzQ(vararg kv: Pair<String, String>) = enc(kv.joinToString(" ") { (k, v) -> "$k:\"${v.replace("\"", "")}\"" }).replace("+", "%20")  // Deezer reads «+» as a plus
+
+        /** An album found on Deezer, with what its own page says. */
+        class AltAlbum(val found: Found, val genreName: String, val length: Long, val tracks: List<Triple<String, Long, Int>>)
+
+        private fun dzAlbum(id: Long): AltAlbum? {
+            val a = dzOrNull("album/$id") ?: return null
+            val title = a.optString("title"); val n = a.optInt("nb_tracks")
+            val genres = a.optJSONObject("genres")?.optJSONArray("data")
+            val genre = if (genres != null && genres.length() > 0) genres.getJSONObject(0).optString("name") else ""
+            val list = a.optJSONObject("tracks")?.optJSONArray("data")
+            val tracks = (0 until (list?.length() ?: 0)).map { i -> list!!.getJSONObject(i).let { Triple(it.optString("title"), it.optLong("duration") * 1000, i + 1) } }
+            val kind = when (a.optString("record_type")) { "single" -> Kind.SINGLE; "ep" -> Kind.EP; else -> kindOf(title, n) }
+            val found = Found(clean(title), a.optJSONObject("artist")?.optString("name").orEmpty(), a.optString("release_date").take(4).toIntOrNull(), genre, n,
+                a.optString("cover_xl").ifBlank { a.optString("cover_big") }.ifBlank { null }, kind, id)
+            return AltAlbum(found, genre, a.optLong("duration") * 1000, tracks)
+        }
+
+        /** The album on Deezer by its artist and title; null when it isn't there or Deezer didn't answer. */
+        fun deezerAlbum(artist: String, title: String): AltAlbum? {
+            val arr = dzOrNull("search/album?limit=10&q=" + dzQ("artist" to artist, "album" to clean(title)))?.optJSONArray("data") ?: return null
+            val hits = (0 until arr.length()).map { arr.getJSONObject(it) }
+                .filter { close(it.optString("title"), title) && close(Keys.mainArtist(it.optJSONObject("artist")?.optString("name").orEmpty()), Keys.mainArtist(artist)) }
+            // the album itself before its reissues and deluxe editions
+            val hit = hits.firstOrNull { Keys.norm(it.optString("title")) == Keys.norm(clean(title)) } ?: hits.firstOrNull() ?: return null
+            return dzAlbum(hit.optLong("id"))
+        }
+
+        /** A song on Deezer, with its album: (album, the song's number, its length). */
+        fun deezerTrack(artist: String, title: String): Triple<AltAlbum, Int, Long>? {
+            val arr = dzOrNull("search?limit=10&q=" + dzQ("artist" to artist, "track" to title))?.optJSONArray("data") ?: return null
+            val hit = (0 until arr.length()).map { arr.getJSONObject(it) }
+                .firstOrNull { close(it.optString("title"), title) && close(Keys.mainArtist(it.optJSONObject("artist")?.optString("name").orEmpty()), Keys.mainArtist(artist)) } ?: return null
+            val album = dzAlbum(hit.optJSONObject("album")?.optLong("id") ?: return null) ?: return null
+            val number = album.tracks.firstOrNull { close(it.first, title) }?.third ?: 0
+            return Triple(album, number, hit.optLong("duration") * 1000)
+        }
+
         private fun close(a: String, b: String): Boolean {
             val x = Keys.norm(a); val y = Keys.norm(b)
             return x.isNotEmpty() && y.isNotEmpty() && (x == y || x.startsWith(y) || y.startsWith(x))
@@ -157,14 +241,24 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
         val asked = ask(stores(t.artistName, t.title), { ru -> tracksOrNull("${t.artistName} ${t.title}", ru) }) { hits ->
             hits.firstOrNull { close(it.title, t.title) && close(Keys.mainArtist(it.artist), Keys.mainArtist(t.artistName)) }
         }
-        val hit = asked.hit
+        val hit = asked.hit ?: deezerTrack(t)
         if (hit == null) { dao.upsert(t.copy(checked = if (asked.failed) later else System.currentTimeMillis())); return }
         val albumKey = t.album.ifEmpty { Keys.album(t.artistName, hit.album) }
         dao.upsert(t.copy(checked = System.currentTimeMillis(), number = hit.number, length = if (t.length > 0) t.length else hit.length,
-            year = t.year ?: hit.year, genre = t.genre?.takeIf { it != Genre.OTHER || t.pinned } ?: Genre.of(hit.genreName), album = albumKey, albumName = t.albumName.ifEmpty { hit.album }))
+            year = t.year ?: hit.year, genre = t.genre?.takeIf { it != Genre.OTHER || t.pinned } ?: Genre.of(hit.genreName, hit.album), album = albumKey, albumName = t.albumName.ifEmpty { hit.album }))
         if (t.album.isEmpty()) dao.placeTrack(t.key, albumKey, hit.album)
         if (dao.album(albumKey) == null) dao.insertAlbum(Album(albumKey, hit.album, t.artistName, tracks = hit.albumTracks, year = hit.year,
-            genre = Genre.of(hit.genreName), genreName = hit.genreName, kind = kindOf(hit.album, hit.albumTracks)))
+            genre = Genre.of(hit.genreName, hit.album), genreName = hit.genreName, kind = kindOf(hit.album, hit.albumTracks)))
+    }
+
+    /** The song on Yandex Music, else Deezer, in the shape iTunes gives it (#95). */
+    private suspend fun deezerTrack(t: Track): FoundTrack? {
+        delay(1_000)
+        val artist = Keys.mainArtist(t.artistName)
+        val (al, number, length) = runCatching { yandexTrack(artist, t.title) }.getOrNull()
+            ?: run { delay(1_000); runCatching { deezerTrack(artist, t.title) }.getOrNull() } ?: return null
+        val f = al.found
+        return FoundTrack(t.title, t.artistName, f.title, number, length, f.year, al.genreName, f.art, f.tracks)
     }
 
     private suspend fun album(a: Album) {
@@ -173,7 +267,14 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
                 ?: hits.firstOrNull { close(it.title, a.title) }
         }
         val hit = asked.hit
-        if (hit == null) { dao.upsert(a.copy(checked = if (asked.failed) later else System.currentTimeMillis())); return }
+        if (hit == null) {
+            // not in Apple's store at all: Yandex Music, then Deezer (#93)
+            delay(1_000)
+            val artist = Keys.mainArtist(a.artistName)
+            val dz = runCatching { yandexAlbum(artist, a.title) }.getOrNull() ?: run { delay(1_000); runCatching { deezerAlbum(artist, a.title) }.getOrNull() }
+            if (dz != null) { fromDeezer(a, dz); return }
+            dao.upsert(a.copy(checked = if (asked.failed) later else System.currentTimeMillis())); return
+        }
         val cover = a.cover ?: hit.art?.let { Covers.download(ctx, a.key, it) }
         // Its length, from the album's track list.
         val length = runCatching {
@@ -187,7 +288,7 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
                 val title = o.optString("trackName").ifBlank { continue }
                 val key = Keys.track(a.artistName, title)
                 if (dao.track(key) == null) dao.insertTrack(Track(key, title, a.artistName, album = a.key, albumName = a.title, number = o.optInt("trackNumber"),
-                    length = len, year = year(o), genre = Genre.of(o.optString("primaryGenreName")), checked = System.currentTimeMillis()))
+                    length = len, year = year(o), genre = Genre.of(o.optString("primaryGenreName"), a.title), checked = System.currentTimeMillis()))
             }
             sum
         }.getOrDefault(0L)
@@ -196,9 +297,28 @@ class Meta(private val ctx: Context, private val dao: MusicDao) {
             checked = System.currentTimeMillis(),
             year = if (now.pinned) now.year else now.year ?: hit.year,
             // «Other» is no answer: a name read better now (#64) takes its place.
-            genre = if (now.pinned) now.genre else now.genre?.takeIf { it != Genre.OTHER } ?: Genre.of(hit.genreName),
+            genre = if (now.pinned) now.genre else now.genre?.takeIf { it != Genre.OTHER } ?: Genre.of(hit.genreName, a.title),
             genreName = hit.genreName, tracks = if (now.tracks > 0) now.tracks else hit.tracks, cover = cover,
             length = if (now.length > 0) now.length else length, kind = kindOf(hit.title + if (hit.kind == Kind.SINGLE) " - Single" else "", hit.tracks),
+        ))
+    }
+
+    private suspend fun fromDeezer(a: Album, dz: AltAlbum) {
+        val hit = dz.found
+        val cover = a.cover ?: hit.art?.let { Covers.download(ctx, a.key, it) }
+        for ((title, len, number) in dz.tracks) {
+            if (title.isBlank()) continue
+            val key = Keys.track(a.artistName, title)
+            if (dao.track(key) == null) dao.insertTrack(Track(key, title, a.artistName, album = a.key, albumName = a.title, number = number,
+                length = len, year = hit.year, genre = Genre.of(dz.genreName, a.title), checked = System.currentTimeMillis()))
+        }
+        val now = dao.album(a.key) ?: a
+        dao.upsert(now.copy(
+            checked = System.currentTimeMillis(),
+            year = if (now.pinned) now.year else now.year ?: hit.year,
+            genre = if (now.pinned) now.genre else now.genre?.takeIf { it != Genre.OTHER } ?: Genre.of(dz.genreName, a.title),
+            genreName = dz.genreName.ifEmpty { now.genreName }, tracks = if (now.tracks > 0) now.tracks else hit.tracks, cover = cover,
+            length = if (now.length > 0) now.length else dz.length, kind = hit.kind,
         ))
     }
 

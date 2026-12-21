@@ -12,9 +12,10 @@ import android.graphics.RectF
 object PlayerArt {
     private const val S = 320
 
-    fun record(cover: Bitmap?, accent: Int): Bitmap {
-        val b = Bitmap.createBitmap(S, S, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
+    /** [zoom] draws the same record bigger, for the pet widget whose pixel pet needs room to stay sharp (#91). */
+    fun record(cover: Bitmap?, accent: Int, zoom: Int = 1): Bitmap {
+        val b = Bitmap.createBitmap(S * zoom, S * zoom, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { scale(zoom.toFloat(), zoom.toFloat()) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val m = S / 2f
         val r = S / 2f - 4
@@ -57,7 +58,9 @@ object PlayerArt {
     }
 
     fun withPet(pet: Bitmap, accent: Int, tape: Boolean): Bitmap {
-        val base = if (tape) tape(null, accent) else record(null, accent)
+        // three times the size: the pet scaled by a fraction into 320 px, then stretched by the launcher, came out blurred (#91);
+        // now each of its pixels is five or six wide, and the launcher only shrinks the picture
+        val base = if (tape) tape(null, accent, 3) else record(null, accent, 3)
         val b = base.copy(Bitmap.Config.ARGB_8888, true)
         val c = Canvas(b)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -67,7 +70,7 @@ object PlayerArt {
         p.xfermode = null
         val k = minOf(b.width * .86f / pet.width, b.height * .86f / pet.height)
         val w = pet.width * k; val h = pet.height * k
-        val left = (b.width - w) / 2; val top = b.height * .97f - h
+        val left = ((b.width - w) / 2).toInt().toFloat(); val top = (b.height * .97f - h).toInt().toFloat()
         p.color = Color.argb(90, 0, 0, 0)
         c.drawOval(RectF(b.width / 2f - w * .32f, b.height * .93f, b.width / 2f + w * .32f, b.height * .99f), p)
         c.drawBitmap(pet, null, RectF(left, top, left + w, top + h), Paint())   // no filtering: pixels stay crisp
@@ -75,10 +78,10 @@ object PlayerArt {
         return b
     }
 
-    fun tape(cover: Bitmap?, accent: Int): Bitmap {
+    fun tape(cover: Bitmap?, accent: Int, zoom: Int = 1): Bitmap {
         val w = S; val h = (S * .66f).toInt()
-        val b = Bitmap.createBitmap(w, S, Bitmap.Config.ARGB_8888)
-        val c = Canvas(b)
+        val b = Bitmap.createBitmap(w * zoom, S * zoom, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { scale(zoom.toFloat(), zoom.toFloat()) }
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val top = (S - h) / 2f
         val body = RectF(6f, top, w - 6f, top + h)

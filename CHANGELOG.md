@@ -6,6 +6,27 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.21.0] - 2026-12-21
+
+### Added
+- **Covers and genres for everyone (#93, #95):** when iTunes doesn't know an album (Cannibal Corpse isn't there at all), its cover, year, genre and songs come from Yandex Music, then Deezer. Albums and songs left without a cover or a genre are looked up once more after the update.
+- **A song's genre from its artist (#95):** a song and album with no genre take the artist's, or the genre of most of the artist's albums; the song's sheet shows it with «the genre comes from the artist».
+- **Musicals:** Broadway and cast recordings are a genre of their own and no longer sit among soundtracks; ones already there move by themselves.
+- **The pet's postcard (#55):** «Grew on» with its three main genres and «Most often» with three artists.
+
+### Fixed
+- **Posters move one by one (#94):** each poster moves on its own and can be taken by any spot of its picture; the phone buzzes when a thing is picked up.
+- **No flicker in settings (#92):** switching sections keeps the page in place and only fades the content.
+- **A sharp pet on the widget (#91):** the widget is drawn three times larger, so the pet's pixels are even and not blurred.
+- Shanson, estrada, drum and bass and lounge are told apart better.
+
+<!-- tg
+Обложки и жанры теперь находятся и для тех, кого нет в iTunes: Songling ищет ещё в Яндекс Музыке и Deezer
+Мюзиклы стали отдельным жанром, а у песни без жанра виден жанр исполнителя
+Постеры в логове двигаются по одному, в настройках ничего не мигает, питомец на виджете стал чётче
+На открытке питомца теперь видно, на каких жанрах и исполнителях он вырос
+-->
+
 ## [1.20.0] - 2026-12-13
 
 ### Added

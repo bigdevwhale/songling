@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -175,8 +176,11 @@ fun SettingsPage(st: Studio, nav: Nav) {
     val titles = mapOf("count" to t("Что считать", "Counting"), "apps" to t("Приложения", "Apps"), "look" to t("Вид и язык", "Look and language"),
         "den" to t("Питомец и окно", "The pet and the window"), "genres" to t("Свои жанры", "Your genres"), "data" to t("История и копии", "History and backups"),
         "about" to t("О приложении", "About"))
-    androidx.compose.runtime.key(section) {
-        Page(titles[section] ?: t("Настройки", "Settings"), { if (section.isEmpty()) nav.close() else section = "" }) {
+    // the page stays and only its insides change: the whole page faded in anew, the screen under it flashed through (#92)
+    val pageScroll = remember(section) { androidx.compose.foundation.ScrollState(0) }
+    run {
+        Page(titles[section] ?: t("Настройки", "Settings"), { if (section.isEmpty()) nav.close() else section = "" }, pageScroll) {
+            androidx.compose.runtime.key(section) { SectionFade {
             when (section) {
                 "" -> {
                     app.songling.ui.components.FirstVisit(app.songling.ui.components.Tip.SETTINGS, st.s)
@@ -303,6 +307,7 @@ fun SettingsPage(st: Studio, nav: Nav) {
                         "No ads, no account; everything stays on the phone. Online only for covers, genres, countries and the weather."), style = T.Small, modifier = Modifier.padding(horizontal = 6.dp))
                 }
             }
+            } }
         }
     }
     if (pickTown) app.songling.ui.Floating { TownSheet(onClose = { pickTown = false }) }
@@ -464,4 +469,13 @@ private fun TownSheet(onClose: () -> Unit) {
             }
         }
     }
+}
+
+/** A settings section's insides, faded in when it opens (#92): only them, not the page and its backdrop. */
+@Composable
+private fun SectionFade(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val a = remember { androidx.compose.animation.core.Animatable(if (app.songling.ui.art.Art.still) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { a.animateTo(1f, androidx.compose.animation.core.tween(160)) }
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value },
+        verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
 }

@@ -39,6 +39,7 @@ import app.songling.ui.art.toBitmap
 import app.songling.ui.den.Posters
 import app.songling.ui.den.look
 import app.songling.ui.den.movedThings
+import app.songling.ui.den.movedBand
 import app.songling.ui.title
 import java.time.DayOfWeek
 import java.time.Instant
@@ -158,7 +159,7 @@ object Postcards {
             items = Item.entries.filter { it.name in st.s.bought && it.name !in st.s.hidden }.toSet(),
             hour = zoned.hour, minute = zoned.minute, spines = spines, posters = posters, playing = true,
             pet = st.look(true), outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, drawPet = true,
-            moved = st.movedThings,
+            moved = st.movedThings, band = st.movedBand,
         )
         val b = Buf(DenArt.W, DenArt.H, Buf.FINE)
         DenArt.draw(b, look, 24)
@@ -176,14 +177,36 @@ object Postcards {
     private fun pet(p: Pen, st: Studio, ru: Boolean) {
         val pet = st.pet ?: return
         p.head(Words.t(ru, "мой музыкальный питомец", "my music pet"), pet.pet.title(ru))
-        p.glow(540f, 720f, 380f)
+        // what it was raised on (#55): its genres and artists, when it has eaten enough to tell
+        val genres = pet.byGenre.entries.filter { it.key != Genre.OTHER }.sortedByDescending { it.value }.take(3)
+        val artists = pet.byArtist.entries.sortedByDescending { it.value }.take(3).map { st.artistName(it.key) }
+        val tastes = genres.isNotEmpty() || artists.isNotEmpty()
+        val cy = if (tastes) 600 else 700
+        p.glow(540f, cy + 20f, 360f)
         val buf = PetArt.still(pet.species, pet.stage, pet.pet.shiny, pet.form)
-        val k = 8
-        p.pixels(buf.toBitmap(), 540 - PetArt.W * k / 2, 690 - PetArt.H * k / 2 + 10, PetArt.W * k, PetArt.H * k)
+        val k = if (tastes) 6.5f else 8f
+        val w = (PetArt.W * k).toInt(); val h = (PetArt.H * k).toInt()
+        p.pixels(buf.toBitmap(), 540 - w / 2, cy - h / 2 + 10, w, h)
         val chips = listOfNotNull(Words.species(pet.species, ru), Words.stage(pet.stage, ru), Words.nature(pet.pet.nature, ru), if (pet.pet.shiny) Words.t(ru, "блестящий", "shiny") else null)
-        p.chips(chips, 1110f)
         val loves = Words.loves(pet.species, ru)
-        p.text(Words.t(ru, "Съел ${Words.num(pet.fed)} минут музыки · любит $loves", "Ate ${Words.num(pet.fed)} minutes of music · loves $loves"), 540f, 1230f, 32f, p.soft, p.semi, Paint.Align.CENTER, 960f)
+        val ate = Words.t(ru, "Съел ${Words.num(pet.fed)} минут музыки · любит $loves", "Ate ${Words.num(pet.fed)} minutes of music · loves $loves")
+        if (!tastes) {
+            p.chips(chips, 1110f)
+            p.text(ate, 540f, 1230f, 32f, p.soft, p.semi, Paint.Align.CENTER, 960f)
+            return
+        }
+        p.chips(chips, 990f)
+        p.text(ate, 540f, 1062f, 30f, p.soft, p.semi, Paint.Align.CENTER, 960f)
+        // two columns on a panel: «рос на» genres with their colours, «чаще всего» artists
+        p.panel(60f, 1100f, 960f, 200f)
+        p.text(Words.t(ru, "РОС НА", "RAISED ON"), 100f, 1150f, 24f, p.accent, p.bold, spacing = .14f)
+        p.text(Words.t(ru, "ЧАЩЕ ВСЕГО", "MOST OFTEN"), 560f, 1150f, 24f, p.accent, p.bold, spacing = .14f)
+        genres.forEachIndexed { i, (g, _) ->
+            val y = 1200f + i * 40f
+            p.dot(110f, y - 10f, 9f, g.argb.toInt())
+            p.text(Words.genre(g, ru), 132f, y, 30f, p.cream, p.semi, max = 400f)
+        }
+        artists.forEachIndexed { i, a -> p.text(a, 560f, 1200f + i * 40f, 30f, p.cream, p.semi, max = 420f) }
     }
 
     private fun summary(p: Pen, st: Studio, s: Stats, period: String, ru: Boolean) {

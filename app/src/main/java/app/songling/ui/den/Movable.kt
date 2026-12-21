@@ -32,6 +32,13 @@ import kotlin.math.roundToInt
 val Studio.movedThings: Map<Item, Pair<Int, Int>>
     get() = s.moved.mapNotNull { (k, v) -> Item.entries.firstOrNull { it.name == k }?.let { it to v } }.toMap()
 
+/** The band's frame, when moved on its own (#94). */
+val Studio.movedBand: Pair<Int, Int>? get() = s.moved[DenArt.BAND]
+
+/** [d] with the thing [part] (a place's name or the band's frame) at [o]. */
+private fun DenLook.with(part: String, o: Pair<Int, Int>): DenLook =
+    if (part == DenArt.BAND) copy(band = o) else Item.entries.firstOrNull { it.name == part }?.let { copy(moved = moved + (it to o)) } ?: this
+
 /**
  * The den, with its things moved by hand (#81): hold one and drag it; it stays where it's dropped, in this pet's
  * room. A tap goes to [onTap]; a long press on the pet, or on bare wall and floor, to [onHold]; a quick swipe
@@ -41,25 +48,33 @@ val Studio.movedThings: Map<Item, Pair<Int, Int>>
 fun MovableDen(den: DenLook, movable: Boolean = true, onTap: () -> Unit = {}, onHold: (() -> Unit)? = null, onSwipe: ((Int) -> Unit)? = null) {
     val co = LocalContext.current.container
     val scope = rememberCoroutineScope()
-    var drag by remember { mutableStateOf<Pair<Item, Pair<Int, Int>>?>(null) }
+    var drag by remember { mutableStateOf<Pair<String, Pair<Int, Int>>?>(null) }
+    // the band's frame kept where it hangs while the album's one moves away from it (#94)
+    var keepBand by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val now by rememberUpdatedState(den)
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
     val swipe by rememberUpdatedState(onSwipe)
     // a long press in this touch: then sideways is moving a thing (or nothing), not swiping to another pet
     var held by remember { mutableStateOf(false) }
-    val look = drag?.let { (i, o) -> den.copy(moved = den.moved + (i to o)) } ?: den
+    val look = drag?.let { (i, o) -> (keepBand?.let { den.copy(band = it) } ?: den).with(i, o) } ?: den
     fun onPet(d: DenLook, x: Int, y: Int) = d.pet != null && x in DenArt.PET_X until DenArt.PET_X + PetArt.W && y in DenArt.PET_Y until DenArt.PET_Y + PetArt.H
     Box(Modifier.fillMaxWidth()
         .pointerInput(Unit) {
-            var start = 0 to 0; var acc = Offset.Zero; var slot: Item? = null
+            var start = 0 to 0; var acc = Offset.Zero; var slot: String? = null
             detectDragGesturesAfterLongPress(
                 onDragStart = { o ->
                     val k = size.width / DenArt.W.toFloat(); val x = (o.x / k).toInt(); val y = (o.y / k).toInt(); val d = now
                     // the pet keeps its long press (its card); a thing under it stays put. One detector for both: a
                     // second one's long press would take the finger's moves for itself.
-                    slot = if (!movable || onPet(d, x, y)) null else DenArt.itemAt(d, x, y)
-                    slot?.let { s -> start = d.moved[s] ?: (0 to 0); acc = Offset.Zero; drag = s to start } ?: hold?.invoke()
+                    slot = if (!movable || onPet(d, x, y)) null else DenArt.partAt(d, x, y)
+                    slot?.let { s ->
+                        start = (if (s == DenArt.BAND) d.bandAt else d.moved[Item.valueOf(s)]) ?: (0 to 0); acc = Offset.Zero; drag = s to start
+                        keepBand = if (s == Item.POSTER.name && d.band == null) d.bandAt ?: (0 to 0) else null
+                        // a light buzz: it's in hand now and can be dragged (#94)
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    } ?: hold?.invoke()
                     held = true
                 },
                 onDrag = { ch, delta ->
@@ -70,12 +85,16 @@ fun MovableDen(den: DenLook, movable: Boolean = true, onTap: () -> Unit = {}, on
                 },
                 onDragEnd = {
                     val d = drag
-                    if (d != null) co.write { settings.update { it.copy(moved = if (d.second == (0 to 0)) it.moved - d.first.name else it.moved + (d.first.name to d.second)) } }
+                    val kb = keepBand
+                    if (d != null) co.write { settings.update {
+                        val m = if (d.second == (0 to 0) && d.first != DenArt.BAND) it.moved - d.first else it.moved + (d.first to d.second)
+                        it.copy(moved = if (kb != null) m + (DenArt.BAND to kb) else m)
+                    } }
                     slot = null
                     // held until the saved place comes back, so the thing doesn't jump home for a frame
-                    scope.launch { delay(200); drag = null }
+                    scope.launch { delay(200); drag = null; keepBand = null }
                 },
-                onDragCancel = { drag = null; slot = null },
+                onDragCancel = { drag = null; slot = null; keepBand = null },
             )
         }
         .pointerInput(Unit) {

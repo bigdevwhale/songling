@@ -107,7 +107,7 @@ fun DenScreen(st: Studio, playing: NowPlaying?, nav: Nav) {
         items = Item.entries.filter { it.name in st.s.bought && it.name !in st.s.hidden }.toSet(),
         hour = zoned.hour, minute = zoned.minute, spines = extras.first, posters = extras.second.orEmpty(), posterFiles = posterFiles, label = extras.third,
         playing = isPlaying, pet = st.look(isPlaying, happy),
-        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings,
+        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings, band = st.movedBand,
     )
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

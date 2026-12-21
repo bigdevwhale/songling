@@ -54,6 +54,14 @@ class MetaTest {
         assertEquals(Genre.OTHER, Genre.of("Ghost"))
     }
 
+    /** Musicals are a genre of their own (#79): by the name, the tags, and a cast record's title under «soundtrack». */
+    @Test fun musicals() {
+        for (n in listOf("Musicals", "Мюзикл", "show tunes", "Broadway")) assertEquals(n, Genre.MUSICAL, Genre.of(n))
+        assertEquals(Genre.MUSICAL, Genre.of("Soundtrack", "Hamilton (Original Broadway Cast Recording)"))
+        assertEquals(Genre.SOUNDTRACK, Genre.of("Soundtrack", "Interstellar"))
+        assertEquals(Genre.METAL, Genre.of("Metal", "Original Cast Recording of Nothing"))
+    }
+
     /** An artist found under a transliterated name is matched by its aliases. */
     @Test fun matchesAliases() {
         val o = JSONObject("""{"name":"Король и Шут","sort-name":"Korol i Shut","aliases":[{"name":"KiSh"},{"name":"Korol I Shut"}]}""")

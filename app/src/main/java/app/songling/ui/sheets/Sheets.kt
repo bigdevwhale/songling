@@ -368,7 +368,12 @@ fun TrackSheet(st: Studio, key: String, nav: Nav, hint: app.songling.listen.NowP
         Section(t("Жанр", "Genre"))
         // Several genres at once (#23): the song's own list once it was told by hand, else the album's.
         val trMore = (if (tr.more.isNotEmpty() || tr.pinned || tr.own.isNotEmpty()) tr.more else al?.more.orEmpty()).split(',').filter { it.isNotBlank() }
-        GenresPick(st, tr.genre ?: al?.genre, tr.own, trMore) { g, o, m ->
+        // with nothing told for the song or its album, the genre its listens count by – the artist's (#95)
+        val told = tr.genre ?: al?.genre
+        val counted = told ?: st.trackGenre(tr)
+        if (told == null && counted != null && tr.own.isEmpty()) Text(t("Жанр взят у исполнителя. Если не тот – выбери свой.", "The genre comes from the artist. Pick another if it's wrong."),
+            style = T.Small, modifier = Modifier.padding(bottom = 4.dp))
+        GenresPick(st, counted, tr.own, trMore) { g, o, m ->
             save(tr.copy(genre = g, own = o, more = m.joinToString(","), pinned = if (o.isEmpty()) g != null else tr.pinned || g != null))
         }
         if (tl == null) Btn(t("Убрать с полки", "Remove from the shelf"), { co.write { db.dao().delete(tr) }; nav.close() }, Modifier.fillMaxWidth(), kind = BtnKind.GHOST)

@@ -314,7 +314,7 @@ fun ShopPage(st: Studio, nav: Nav) {
         spines = st.wholeRuns.map { it.first }.distinct().takeLast(42).map { k -> st.albums[k]?.genre?.argb?.toInt() ?: (0xFF8A7A6A).toInt() },
         // No pet while furnishing: it would stand in front of what's being moved (#81).
         pet = null,
-        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings,
+        outside = if (st.s.realWeather) app.songling.data.Outside.of(st.s.outside) else null, now = st.now, moved = st.movedThings, band = st.movedBand,
     )
     // Choosing what stands in a place happens under the room, so the room is seen while choosing.
     val scroll = rememberScrollState()

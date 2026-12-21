@@ -47,7 +47,9 @@ data class Session(val from: Long, val to: Long, val ms: Long, val plays: Int)
 
 /** A pet as it stands now. */
 /** [found]: artists heard for the first time while it was out (the curious one is paid for them). */
-class PetState(val pet: Pet, val fed: Int, val stage: Stage, val byGenre: Map<Genre, Long>, val favMs: Long, val found: Int = 0, val ms: Long = 0) {
+class PetState(val pet: Pet, val fed: Int, val stage: Stage, val byGenre: Map<Genre, Long>, val favMs: Long, val found: Int = 0, val ms: Long = 0,
+               /** What it ate by artist (#55), for its postcard. */
+               val byArtist: Map<String, Long> = emptyMap()) {
     /** Plectrums its gifts brought: favourites pay double, a curious one is paid for every new artist. */
     val bonus: Int get() = (favMs / (10 * MIN)).toInt() + if (pet.nature == Nature.CURIOUS) found else 0
     val species get() = pet.species
@@ -113,8 +115,18 @@ class Studio(
         if (a?.pinned == true && a.genre != null) return a.genre
         artists[p.artist]?.genre?.let { return it }
         val guess = listOfNotNull(t?.genre, a?.genre)
-        // The artist's tags (MusicBrainz) when the song and its album say nothing useful.
-        return guess.firstOrNull { it != Genre.OTHER } ?: artists[p.artist]?.tagGenre ?: guess.firstOrNull()
+        // The artist's tags (MusicBrainz) when the song and its album say nothing useful, else the artist's other albums (#95).
+        return guess.firstOrNull { it != Genre.OTHER } ?: artists[p.artist]?.tagGenre ?: usual[p.artist] ?: guess.firstOrNull()
+    }
+
+    /** A song's genre as its listens count it, for its sheet (#95): it showed none when only the artist knew it. */
+    fun trackGenre(t: app.songling.data.Track): Genre? =
+        genreOf(Play(at = 0, ms = 0, title = t.title, artistName = t.artistName, albumName = t.albumName, track = t.key, album = t.album))
+
+    /** The genre most of an artist's albums have, for songs and albums that have none of their own (#95). */
+    private val usual: Map<String, Genre> by lazy {
+        albums.values.filter { it.genre != null && it.genre != Genre.OTHER }.groupBy { it.artist }
+            .mapValues { (_, list) -> list.groupingBy { it.genre!! }.eachCount().maxBy { it.value }.key }
     }
     /**
      * An album's genre as its listens count it (#19): told by hand for the album, else the artist's told by hand,
@@ -552,8 +564,10 @@ class Studio(
         val ranges = spans(pet)
         var ms = 0L; var fav = 0L; var found = 0
         val g = HashMap<Genre, Long>()
+        val ar = HashMap<String, Long>()
         for (p in plays) if ((p.source != Source.IMPORT || s.importFeeds) && ranges.any { p.at in it }) {
             ms += p.ms
+            if (p.artist.isNotEmpty()) ar[p.artist] = (ar[p.artist] ?: 0L) + p.ms
             if (liveFirst[p.artist] == p.at) found++
             val gg = genresOf(p)
             for (x in gg) g[x] = (g[x] ?: 0L) + p.ms
@@ -563,7 +577,7 @@ class Studio(
         val greedy = if (pet.nature == Nature.GREEDY) 1.1 else 1.0
         val fed = (((ms + fav / 2) * greedy) / MIN).toInt() + pet.extra
         val stage = Stage.entries.last { fed >= it.from }
-        PetState(pet, fed, stage, g, fav, found, ms)
+        PetState(pet, fed, stage, g, fav, found, ms, ar)
     }
 
     val pet: PetState? get() = pets.firstOrNull { it.pet.id == s.pet } ?: pets.lastOrNull { it.out }
