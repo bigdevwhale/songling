@@ -131,6 +131,11 @@ object Feats {
     fun isCollab(artistName: String, title: String): Boolean = collabSeen.getOrPut(artistName + "\u0000" + title) {
         together.containsMatchIn(artistName) || featInTitle.containsMatchIn(title)
     }
+    /** Water in a song's name, whole words only: «rain» but not «rainbow», «река» but not «рекорд». */
+    private val water = Regex("""(?<![\p{L}\p{N}])(rain|rains|rainy|raining|raindrops?|rainfall|river|rivers|riverside|sea|seas|seaside|ocean|oceans|water|waters|waterfall|underwater|lake|wave|waves|storm|storms|thunderstorm|flood|tide|tides|puddle|swamp|drizzle|дожд(ь|я|ю|ем|е|и|ей|ям|ями|ях)|дожди(к|ка|ку|ком|ки)|дождлив\p{L}*|ливень|ливн\p{L}{1,3}|гроз(а|ы|е|у|ой)|рек(а|и|е|у|ой|ою)|речк(а|и|е|у|ой)|руче(й|ек|йки)|ручь(я|ю|ем|е|и)|мор(е|я|ю|ем|ей|ям|ями|ях)|океан(а|у|ом|е|ы|ов)?|вод(а|ы|е|у|ой|ою)|волн(а|ы|е|у|ой|ами|ах)|озер(о|а|у|ом|е)|болот(о|а|у|ом|е)|луж(а|и|е|у|ам|ах)|капл(я|и|ю|ей|ями)|капель|водопад\p{L}{0,2}|прилив\p{L}{0,2})(?![\p{L}\p{N}])""")
+    private val waterSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    fun isWater(title: String): Boolean = waterSeen.getOrPut(title) { water.containsMatchIn(title.lowercase().replace('ё', 'е')) }
+
     fun isFestive(title: String, album: String): Boolean {
         val t = (title + " " + album).lowercase()
         return festive.any { it in t }

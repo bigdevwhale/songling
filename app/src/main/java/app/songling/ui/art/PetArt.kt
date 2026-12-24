@@ -27,6 +27,8 @@ data class Look(
     val dancing: Boolean = false,
     /** Egg: 0 just laid .. 1 about to hatch. */
     val hatch: Float = 0f,
+    /** The colour of its fur, for a fan (#38): 0xRRGGBB, or -1 as drawn. */
+    val tone: Int = -1,
 )
 
 /**
@@ -103,11 +105,12 @@ object PetArt {
     private fun fromHsv(a: Int, f: FloatArray): Int = (android.graphics.Color.HSVToColor(f) and 0xFFFFFF) or (a shl 24)
 
     /** The rare colouring: every hue turned, the same way for each species. The eyes ([eyes]) keep theirs. */
-    private fun shine(b: Buf, sp: Species, eyes: BooleanArray?) {
+    private fun shine(b: Buf, sp: Species, eyes: BooleanArray?, drawn: Buf? = null) {
         val turn = 120f + sp.ordinal * 37f % 160f
         for (i in b.d.indices) {
             val c = b.d[i]; val a = c ushr 24
             if (a == 0 || eyes?.get(i) == true) continue
+            if (drawn != null && hsv(drawn.d[i])[1] <= GREY) continue
             val f = hsv(c)
             if (f[1] < 0.12f) continue
             f[0] = (f[0] + turn) % 360f
@@ -124,6 +127,36 @@ object PetArt {
             val l = (Buf.ch(c, 16) * 0.3f + Buf.ch(c, 8) * 0.59f + Buf.ch(c, 0) * 0.11f) / 255f
             if (l < 0.12f || l > 0.92f) continue
             b.d[i] = (mix(c, t, 0.22f) and 0xFFFFFF) or (a shl 24)
+        }
+    }
+
+    /** Fur drawn grey has no more colour than this. */
+    private const val GREY = .17f
+    private val toned = object : LinkedHashMap<String, Buf>(8, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Buf>) = size > 8
+    }
+
+    /**
+     * A fan in its artist's colour (#38). Its fur is drawn a plain grey, so every pixel without a colour of its own is
+     * painted: the shade it had, from the dark of the tone up to nearly white. The outline, the eyes and the clothes keep theirs.
+     */
+    private fun tone(sp: Sprite, key: String, tone: Int): Buf = synchronized(toned) {
+        toned.getOrPut("$key|$tone") {
+            val b = Buf(SIZE, SIZE, FINE).also { it.copyFrom(sp.buf) }
+            // Too dark or too pale a tone wouldn't read as fur.
+            val f = hsv(tone or Buf.OPAQUE).also { it[1] = it[1].coerceAtMost(.78f); it[2] = it[2].coerceIn(.62f, .92f) }
+            val mid = fromHsv(255, f)
+            val dark = fromHsv(255, floatArrayOf(f[0], (f[1] * 1.15f).coerceAtMost(1f), f[2] * .42f))
+            val light = mix(mid, rgb(0xFFFFFF), .72f)
+            for (i in b.d.indices) {
+                val c = b.d[i]
+                if (c ushr 24 == 0 || sp.lids?.get(i) == true) continue
+                val h = hsv(c)
+                if (h[1] > GREY || h[2] < .3f) continue
+                val v = ((h[2] - .3f) / .7f).coerceIn(0f, 1f)
+                b.d[i] = if (v < .62f) mix(dark, mid, v / .62f) else mix(mid, light, (v - .62f) / .38f)
+            }
+            b
         }
     }
 
@@ -153,14 +186,15 @@ object PetArt {
         into.clear()
         if (look.stage == Stage.EGG) { egg(into, look, tick); return into }
         val sp = sprite(look.species, look.stage) ?: return into
-        val b = Buf(SIZE, SIZE, FINE).also { it.copyFrom(sp.buf) }
-        if (look.form != null && look.stage >= Stage.ADULT) tint(b, look.form, sp.lids)
-        if (look.shiny) shine(b, look.species, sp.lids)
+        val b = Buf(SIZE, SIZE, FINE).also { it.copyFrom(if (look.tone >= 0) tone(sp, key(look.species, look.stage), look.tone) else sp.buf) }
+        // A fan's fur stays its artist's colour whatever form it grows into; the rare colouring turns only its clothes.
+        if (look.form != null && look.stage >= Stage.ADULT && look.tone < 0) tint(b, look.form, sp.lids)
+        if (look.shiny) shine(b, look.species, sp.lids, if (look.tone >= 0) sp.buf else null)
         // Eyes: blink now and then, shut when asleep, wound down or stroked.
         val still = look.windup >= 1f
         val shut = look.sleeping || still || look.happy || look.mood == Mood.DREAMY && (tick / 30) % 2 == 0
         val blink = !shut && tick % 48 in 44..45
-        if (shut || blink) for (e in sp.eyes) closeEye(b, e, look.happy, sp.lids)
+        if (shut || blink) for (e in sp.eyes) closeEye(b, e, look.happy, sp.lids, green = look.species == Species.FROG)
         if (look.windup > 0f) drain(b, look.windup)
 
         val ph = (tick % 24) / 24f
@@ -212,7 +246,7 @@ object PetArt {
     }
 
     /** Shuts an eye (a box in fine pixels): the lid takes the colour just around it, with a dark line along the middle. */
-    private fun closeEye(b: Buf, e: IntArray, happy: Boolean, mask: BooleanArray?) {
+    private fun closeEye(b: Buf, e: IntArray, happy: Boolean, mask: BooleanArray?, green: Boolean = false) {
         val (x0, y0, x1, y1) = e
         // The lid: the commonest colour just around the eye. Dark pixels are mostly the outline and don't count,
         // unless the head itself is dark (the magpie's black feathers): then the lid is dark feathers too, not a
@@ -225,6 +259,8 @@ object PetArt {
             if (mask != null && mask[y * FS + x]) continue
             val c = b.getF(x, y)
             if (c ushr 24 == 0) continue
+            // The frog's pink cheeks touch its eyes: its lids are green all the same.
+            if (green && Buf.ch(c, 16) >= Buf.ch(c, 8)) continue
             val l = Buf.ch(c, 16) * 0.3f + Buf.ch(c, 8) * 0.59f + Buf.ch(c, 0) * 0.11f
             if (l < 40) { if (l >= 14) dark[c] = (dark[c] ?: 0) + 1; continue }
             around[c] = (around[c] ?: 0) + 1
@@ -312,8 +348,8 @@ object PetArt {
     // ---------------------------------------------------------------- the egg
 
     private fun egg(b: Buf, look: Look, tick: Int) {
-        val sp = sprite(look.species, Stage.EGG)
-        val img = sp?.buf ?: return
+        val sp = sprite(look.species, Stage.EGG) ?: return
+        val img = if (look.tone >= 0) tone(sp, key(look.species, Stage.EGG), look.tone) else sp.buf
         // It rocks more the nearer it is to hatching.
         val shake = look.hatch.coerceIn(0f, 1f)
         val phase = (tick % 40)
@@ -334,8 +370,8 @@ object PetArt {
     }
 
     /** A still picture for lists and the bestiary. */
-    fun still(sp: Species, st: Stage, shiny: Boolean = false, form: Form? = null, dim: Boolean = false): Buf {
-        val b = frame(Look(sp, st, shiny, form), 0)
+    fun still(sp: Species, st: Stage, shiny: Boolean = false, form: Form? = null, dim: Boolean = false, tone: Int = -1): Buf {
+        val b = frame(Look(sp, st, shiny, form, tone = tone), 0)
         if (dim) for (i in b.d.indices) if (b.d[i] ushr 24 != 0) b.d[i] = rgb(0x2A2236)
         return b
     }

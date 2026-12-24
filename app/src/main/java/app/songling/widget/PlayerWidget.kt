@@ -50,7 +50,7 @@ class PlayerWidget : AppWidgetProvider() {
             val st = ctx.container.studio()
             val p = st.pet ?: return null
             val look = app.songling.ui.art.Look(p.species, p.stage, p.pet.shiny, p.form, sleeping = st.sleeping || !playing, windup = st.windup,
-                hatch = if (p.egg) p.fed / app.songling.domain.Stage.BABY.from.toFloat() else 0f)
+                hatch = if (p.egg) p.fed / app.songling.domain.Stage.BABY.from.toFloat() else 0f, tone = p.pet.tone)
             val key = "${p.pet.id}|${p.species}|${p.stage}|${p.form}|${p.pet.shiny}|${look.sleeping}"
             return key to PlayerArt.petOf(look)
         }

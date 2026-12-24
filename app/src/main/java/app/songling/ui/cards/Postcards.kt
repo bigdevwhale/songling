@@ -183,12 +183,12 @@ object Postcards {
         val tastes = genres.isNotEmpty() || artists.isNotEmpty()
         val cy = if (tastes) 600 else 700
         p.glow(540f, cy + 20f, 360f)
-        val buf = PetArt.still(pet.species, pet.stage, pet.pet.shiny, pet.form)
+        val buf = PetArt.still(pet.species, pet.stage, pet.pet.shiny, pet.form, tone = pet.pet.tone)
         val k = if (tastes) 6.5f else 8f
         val w = (PetArt.W * k).toInt(); val h = (PetArt.H * k).toInt()
         p.pixels(buf.toBitmap(), 540 - w / 2, cy - h / 2 + 10, w, h)
         val chips = listOfNotNull(Words.species(pet.species, ru), Words.stage(pet.stage, ru), Words.nature(pet.pet.nature, ru), if (pet.pet.shiny) Words.t(ru, "блестящий", "shiny") else null)
-        val loves = Words.loves(pet.species, ru)
+        val loves = Words.loves(pet, st, ru)
         val ate = Words.t(ru, "Съел ${Words.num(pet.fed)} минут музыки · любит $loves", "Ate ${Words.num(pet.fed)} minutes of music · loves $loves")
         if (!tastes) {
             p.chips(chips, 1110f)
@@ -419,7 +419,7 @@ object Postcards {
             val x = 60 + (i % n) * cell; val y = 390 + (i / n) * rowH
             p.panel(x + 8f, y + 6f, cell - 16f, rowH - 12f)
             val k = pic / PetArt.H.toFloat()
-            val buf = PetArt.still(ps.species, ps.stage, ps.pet.shiny, ps.form)
+            val buf = PetArt.still(ps.species, ps.stage, ps.pet.shiny, ps.form, tone = ps.pet.tone)
             val w = (PetArt.W * k).toInt()
             p.pixels(buf.toBitmap(), x + (cell - w) / 2, y + 8, w, pic)
             p.text(ps.pet.title(ru), x + cell / 2f, y + rowH - 24f, if (n == 3) 30f else 40f, p.cream, p.display, Paint.Align.CENTER, cell - 30f)

@@ -102,7 +102,8 @@ object DemoSeed {
             val minutes = listOf(400, 1_800, 5_000, 13_000)[i % 4]
             dao.insert(Pet(species = sp, laid = laid, shiny = i == 3 || i == 11, nature = Nature.entries[i % Nature.entries.size],
                 form = if (minutes >= 4_000) sp.genres.firstOrNull()?.form ?: Form.entries[i % Form.entries.size] else null,
-                spans = "$laid-${laid + 8 * DAY}", extra = minutes))
+                spans = "$laid-${laid + 8 * DAY}", extra = minutes,
+                artist = if (sp == Species.FAN) Keys.artist("Daft Punk") else "", tone = if (sp == Species.FAN) 0xD8A440 else -1))
         }
         val cat = dao.insert(Pet(species = Species.PURR, name = if (ru) "Майлз" else "Miles", laid = now - 45 * DAY, nature = Nature.DANCER, spans = "${now - 45 * DAY}-0", extra = 4_200))
         dao.insert(Goal(kind = GoalKind.ALBUMS, target = 6, period = Period.MONTH, created = now - 40 * DAY))

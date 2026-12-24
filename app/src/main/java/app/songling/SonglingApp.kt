@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 class AppContainer(context: Context) {
@@ -106,10 +107,12 @@ class AppContainer(context: Context) {
     }
 
     /** Lays a new egg of [sp] and puts the pet that was out back in its box. */
-    suspend fun layEgg(sp: Species, rnd: Random = Random) {
+    suspend fun layEgg(sp: Species, rnd: Random = Random, artist: String = "") {
         val now = System.currentTimeMillis()
+        // A fan's fur is its artist's colour, off the pictures already here (#38).
+        val tone = if (artist.isEmpty()) -1 else withContext(Dispatchers.IO) { Fans.tone(app, studio(), artist) }
         putAway(now)
-        val id = db.dao().insert(Pet(species = sp, laid = now, shiny = rnd.nextInt(16) == 0, nature = Nature.entries[rnd.nextInt(Nature.entries.size)]))
+        val id = db.dao().insert(Pet(species = sp, laid = now, shiny = rnd.nextInt(16) == 0, nature = Nature.entries[rnd.nextInt(Nature.entries.size)], artist = artist, tone = tone))
         // A new pet starts with a room of its own, empty (#26).
         settings.update { it.switchRoom(id).copy(seen = it.seen + sp.name) }
     }

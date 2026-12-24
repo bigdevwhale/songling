@@ -96,7 +96,7 @@ enum class Species(val starter: Boolean = false, val floats: Boolean = false) {
     CRICKET, LARK, SNAIL, PARROT, TORTOISE,
     WHALE(floats = true), ECHO(floats = true), FIREFLY(floats = true), POTPOURRI, RAVEN,
     HUMMINGBIRD(floats = true), MAGPIE, BULLFINCH, BAT(floats = true), DRAGON, HOUND,
-    FOX, PENGUIN, MOTH(floats = true), PHOENIX(floats = true), UNICORN, SQUIRREL, BEE(floats = true), SLOTH, CHAMELEON, OCTOPUS, HERMIT;
+    FOX, PENGUIN, MOTH(floats = true), PHOENIX(floats = true), UNICORN, SQUIRREL, BEE(floats = true), SLOTH, CHAMELEON, OCTOPUS, HERMIT, FROG, FAN;
 
     val file get() = name.lowercase()
 

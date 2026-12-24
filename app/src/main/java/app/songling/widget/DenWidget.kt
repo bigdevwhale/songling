@@ -35,7 +35,7 @@ class DenWidget : AppWidgetProvider() {
                 val p = st.pet
                 val views = RemoteViews(ctx.packageName, R.layout.widget_den)
                 if (p != null) {
-                    val look = Look(p.species, p.stage, p.pet.shiny, p.form, sleeping = st.sleeping, windup = st.windup, hatch = if (p.egg) p.fed / Stage.BABY.from.toFloat() else 0f)
+                    val look = Look(p.species, p.stage, p.pet.shiny, p.form, sleeping = st.sleeping, windup = st.windup, hatch = if (p.egg) p.fed / Stage.BABY.from.toFloat() else 0f, tone = p.pet.tone)
                     val b = PetArt.frame(look, 0)
                     val bmp = Bitmap.createBitmap(b.d, b.fw, b.fh, Bitmap.Config.ARGB_8888)
                     views.setImageViewBitmap(R.id.pet, Bitmap.createScaledBitmap(bmp, b.w * 4, b.h * 4, false))

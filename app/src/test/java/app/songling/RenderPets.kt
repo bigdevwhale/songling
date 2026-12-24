@@ -20,6 +20,8 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class RenderPets {
+    /** A fan in the colours of five covers. */
+    private val FURS = listOf(0xC8323C, 0x3A6EC8, 0xE0B040, 0x3C9A5A, 0x705080)
     private val out = File(System.getProperty("render.out") ?: "build/art", "pets").apply { mkdirs() }
 
     @Test fun render() {
@@ -35,6 +37,7 @@ class RenderPets {
                 // Awake and still; blinking (a tick where the eyes are shut); asleep; shiny; a form's colour (eyes keep theirs).
                 val looks = listOf(Look(sp, st) to 1, Look(sp, st) to blinkTick(sp, st), Look(sp, st, sleeping = true) to 1,
                     Look(sp, st, shiny = true) to 1, Look(sp, st, form = app.songling.domain.Form.NEON) to 1)
+                    .let { l -> if (sp == Species.FAN) FURS.mapIndexed { i, c -> Look(sp, st, tone = c, shiny = i == 3, form = if (i == 4) app.songling.domain.Form.NEON else null) to 1 } else l }
                 for ((col, lt) in looks.withIndex()) {
                     val b = PetArt.frame(lt.first, lt.second, motion = false)
                     // Fine pixels, k / s screen pixels each.

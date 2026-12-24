@@ -162,6 +162,8 @@ interface MusicDao {
             val ref = albumMoves[g.ref] ?: trackMoves[g.ref] ?: moved[g.ref]?.keys?.singleOrNull() ?: continue
             update(g.copy(ref = ref))
         }
+        // A fan (#38) follows its artist to the new key.
+        for (p in petList()) moved[p.artist]?.keys?.singleOrNull()?.let { update(p.copy(artist = it)) }
         for ((old, news) in moved) {
             val row = artist(old)
             // What you set by hand stays; what the catalogue said was about the wrong name, so it's asked again.
@@ -320,11 +322,12 @@ class Converters {
     @TypeConverter fun period(s: String): Period = Period.entries.firstOrNull { it.name == s } ?: Period.MONTH
 }
 
-@Database(entities = [Play::class, Album::class, Artist::class, Track::class, Pet::class, Goal::class], version = 9, exportSchema = true,
+@Database(entities = [Play::class, Album::class, Artist::class, Track::class, Pet::class, Goal::class], version = 10, exportSchema = true,
     autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3), androidx.room.AutoMigration(from = 3, to = 4),
         androidx.room.AutoMigration(from = 4, to = 5), androidx.room.AutoMigration(from = 5, to = 6),
         androidx.room.AutoMigration(from = 6, to = 7, spec = MusicDb.LookAgain::class), androidx.room.AutoMigration(from = 7, to = 8, spec = MusicDb.LifeSpan::class),
-        androidx.room.AutoMigration(from = 8, to = 9, spec = MusicDb.Namesakes::class)])
+        androidx.room.AutoMigration(from = 8, to = 9, spec = MusicDb.Namesakes::class),
+        androidx.room.AutoMigration(from = 9, to = 10)])
 @TypeConverters(Converters::class)
 abstract class MusicDb : RoomDatabase() {
     abstract fun dao(): MusicDao

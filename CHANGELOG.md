@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.22.0] - 2026-12-24
+
+### Added
+- **The fan (#38):** a pet raised on one artist. Fifty listens of anyone bring its egg; when you put it in the den you choose whose fan it is among the artists you've heard that much. Its fur takes the colour of the artist's most played cover, and their songs – with them as a guest too – feed it twice over.
+- **The frog (#80):** loves songs with water in the title – rain, a river, the sea, a wave – in English and Russian. Ten different ones bring its egg.
+
+<!-- tg
+Новый питомец – фанат: 50 прослушиваний одного артиста, и яйцо твоё. Чей он фанат, выбираешь ты, шерсть у него цвета обложки, а от песен своего артиста он растёт вдвое быстрее
+Ещё в бестиарии появилась лягушка: она любит песни, в названии которых дождь, река, море или волна
+-->
+
 ## [1.21.0] - 2026-12-21
 
 ### Added

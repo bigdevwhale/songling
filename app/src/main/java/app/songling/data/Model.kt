@@ -162,6 +162,10 @@ data class Pet(
     val spans: String = "$laid-0",
     /** Minutes it ate before this install (from a backup of another phone). */
     @ColumnInfo(defaultValue = "0") val extra: Int = 0,
+    /** A fan's own artist (#38): the key of the one it was raised on. */
+    @ColumnInfo(defaultValue = "") val artist: String = "",
+    /** A fan's fur, off its artist's picture or cover (0xRRGGBB); -1 for everyone else. */
+    @ColumnInfo(defaultValue = "-1") val tone: Int = -1,
 )
 
 enum class GoalKind { MINUTES, ALBUMS, NEW_ARTISTS, NEW_TRACKS, ARTIST, ALBUM, TRACK, GENRE, GENRES, COUNTRIES, DECADES, DAYS, WISHES, PLAYS, NEW_ALBUMS, NEW_GENRES, NEW_COUNTRIES }

@@ -117,6 +117,18 @@ Coral pink and violet skin, teal suckers, gold and silver instruments.""",
 Baby: a tiny round orange hermit crab peeking out of a small snail-like shell that has a tiny guitar pick stuck on it like a sticker. Young: a bigger crab in a shell decorated with a few faded band stickers (simple shapes, no letters) and a tiny drumstick tucked in. Adult: a crab whose shell is an old small guitar amplifier speaker with a cloth grille and a tour-pass ribbon hanging from it, holding a tiny microphone in one claw. Ancient: an old wise crab with silver-tipped claws and round spectacles, its shell a cosy little gig van-shaped home covered in faded stickers, a warm string of lights wrapped around it, a few golden music notes floating above.
 Warm orange and coral shell of the crab, cream and teal accents, faded sticker colours, warm gold lights. No letters or words anywhere.""",
         "The egg of a little hermit crab: a sandy-cream shell with a spiral like a seashell, a few faded round band-sticker spots in teal and coral, and a tiny guitar pick. No letters."),
+    "frog": (
+        """A kind little pond frog who sings about rain, rivers and the sea. Calm and cosy.
+Baby: a tiny round froglet, still with a small tadpole tail, a small lily pad on its head like a hat. Young: a small frog under a bigger lily pad hat. Adult: a round frog with a lily pad hat and a pink lotus, its throat puffed up in song. Ancient: a big old frog with a wide lily pad hat, a lotus and a golden rim on its throat.
+Soft green skin, cream belly, one pink lotus. Two front legs and two hind legs.""",
+        "The egg of a little pond frog: a smooth upright egg shell in soft pond green, a darker green wavy water line around the lower third, a few pale round dewdrops, and one small lily pad with a tiny pink lotus drawn flat on the shell. A perfect plain egg outline: nothing sticks out beyond the egg shape."),
+    # Coloured in the app by the cover of the artist it is a fan of (PetArt.tone): the fur has to stay a plain light grey.
+    "fan": (
+        """A round shaggy little fluff monster, the most devoted fan of one musician. Cosy, kind, a bit clumsy.
+Its long fur is a plain NEUTRAL LIGHT GREY with white tips and mid-grey shading, with no colour tint at all, because the app recolours it. Exactly two short arms and two short feet, one pair of small round ears.
+Baby: a small round ball of grey fluff with two tiny feet and a single golden star-shaped hair clip. Young: a bigger fluff monster with a dark denim wristband on one arm and one golden round pin on its chest fur. Adult: a shaggy monster in an open dark denim vest with two golden pins, both arms raised a little in joy. Ancient: a big majestic shaggy monster with a long combed fringe, the dark denim vest now with a few embroidered patches (a star, a note, a lightning bolt) and a golden laminated pass on a cord around its neck.
+Restrained palette: only neutral grey fur, dark navy denim, muted gold, pink cheeks. No microphone, no lights, nothing held in the paws, nothing floating around.""",
+        "The egg of a shaggy fluff monster: a plain neutral light-grey shell with a soft tufted fur texture and white speckles, no colour tint, and one thin dark denim band around the middle with a small golden star pin on it."),
 }
 
 

@@ -65,6 +65,9 @@ class PetState(val pet: Pet, val fed: Int, val stage: Stage, val byGenre: Map<Ge
     val out get() = pet.spans.endsWith("-0")
 }
 
+/** Listens of one artist that bring a fan's egg (#38). */
+const val FAN_PLAYS = 50
+
 /** How near an egg is to being found. */
 data class Hint(val species: Species, val have: Int, val need: Int, val minutes: Boolean = false) {
     val open get() = have >= need
@@ -442,6 +445,17 @@ class Studio(
 
     // ---------------------------------------------------------------- eggs
 
+    /** Those a fan can be raised for (#38): heard [FAN_PLAYS] times and more, most played first. The demo's library is smaller. */
+    val fanArtists: List<String> by lazy {
+        byArtist.values.sortedByDescending { it.plays }.filter { app.songling.BuildConfig.DEMO || it.plays >= FAN_PLAYS }.map { it.key }.take(30)
+    }
+
+    /** Whether [artist] is billed on a listen, first or as a guest. */
+    private fun billed(p: Play, artist: String) = artist.isNotEmpty() && (p.artist == artist || artist in app.songling.data.Keys.artists(p.artistName))
+
+    /** Different songs named after water: rain, a river, the sea. */
+    val waterSongs: Int by lazy { plays.filter { it.ms >= MIN && Feats.isWater(it.title) }.map { it.track }.toSet().size }
+
     /** How near each egg is to being found; the three starters are always there. */
     val hints: List<Hint> by lazy {
         Species.known.map { sp ->
@@ -481,6 +495,8 @@ class Studio(
                 Species.CHAMELEON -> Hint(sp, decades.size, 6)
                 Species.OCTOPUS -> Hint(sp, bigMixes, 3)
                 Species.HERMIT -> inHours(sp, disbandedMinutes, 5)
+                Species.FROG -> Hint(sp, waterSongs, 10)
+                Species.FAN -> Hint(sp, byArtist.values.maxOfOrNull { it.plays } ?: 0, FAN_PLAYS)
             }
         }
     }
@@ -542,6 +558,7 @@ class Studio(
         Species.CHAMELEON -> yearOf(p)?.let { it / 10 * 10 != topDecade } == true
         Species.OCTOPUS -> artistsAround(p.at) >= 5
         Species.HERMIT -> disbanded(p.artist)
+        Species.FROG -> Feats.isWater(p.title)
         else -> false
     }
 
@@ -571,11 +588,11 @@ class Studio(
             if (liveFirst[p.artist] == p.at) found++
             val gg = genresOf(p)
             for (x in gg) g[x] = (g[x] ?: 0L) + p.ms
-            fav += (p.ms * favourite(pet.species, p, gg)).toLong()
+            fav += if (pet.species == Species.FAN) (if (billed(p, pet.artist)) p.ms else 0L) else (p.ms * favourite(pet.species, p, gg)).toLong()
         }
-        // A favourite listen counts half again; a greedy one eats a tenth more of everything.
+        // A favourite listen counts half again, a fan's own artist twice (#38); a greedy one eats a tenth more of everything.
         val greedy = if (pet.nature == Nature.GREEDY) 1.1 else 1.0
-        val fed = (((ms + fav / 2) * greedy) / MIN).toInt() + pet.extra
+        val fed = (((ms + if (pet.species == Species.FAN) fav else fav / 2) * greedy) / MIN).toInt() + pet.extra
         val stage = Stage.entries.last { fed >= it.from }
         PetState(pet, fed, stage, g, fav, found, ms, ar)
     }

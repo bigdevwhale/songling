@@ -83,8 +83,9 @@ fun PetSheet(st: Studio, nav: Nav) {
         Bar(p.progress, Modifier.fillMaxWidth(), C.lilac)
         Card {
             Text(t("Любит", "Loves"), style = T.Eyebrow)
-            Text(Words.loves(p.species, ru), style = T.Body)
-            Text(t("Любимое идёт в зачёт в полтора раза. Уже съедено любимого: ${Words.dur(p.favMs, true)}.",
+            Text(Words.loves(p, st, ru), style = T.Body)
+            Text(if (p.species == Species.FAN) t("Песни своего артиста идут в зачёт вдвойне. Уже съедено: ${Words.dur(p.favMs, true)}.", "Its artist's songs count twice. Eaten so far: ${Words.dur(p.favMs, false)}.")
+                else t("Любимое идёт в зачёт в полтора раза. Уже съедено любимого: ${Words.dur(p.favMs, true)}.",
                 "A favourite counts one and a half times. Favourites so far: ${Words.dur(p.favMs, false)}."), style = T.Small)
         }
         Card {
@@ -155,7 +156,7 @@ private fun PetTile(st: Studio, p: app.songling.domain.PetState, modifier: Modif
     Column(modifier.paper(20.dp, 3.dp).clip(RoundedCornerShape(20.dp)).background(C.surface).then(if (out) Modifier.border(2.dp, C.amber, RoundedCornerShape(20.dp)) else Modifier)
         .clickable(onClick = onClick).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.surface2), contentAlignment = Alignment.Center) {
-            BufImage(PetArt.still(p.species, p.stage, p.pet.shiny, p.form), scale = 1.65.dp)
+            BufImage(PetArt.still(p.species, p.stage, p.pet.shiny, p.form, tone = p.pet.tone), scale = 1.65.dp)
             if (out) Text(t("в логове", "in the den"), style = T.Small.copy(color = C.onAmber),
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(C.amber).padding(horizontal = 8.dp, vertical = 2.dp))
             if (p.pet.shiny) Text("✦", style = T.Strong.copy(color = C.honey), modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
@@ -165,7 +166,7 @@ private fun PetTile(st: Studio, p: app.songling.domain.PetState, modifier: Modif
         // What it loves, in its colours.
         val gs = p.species.genres.take(2)
         if (gs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (g in gs) Dot(Words.genre(g, ru), C.genre(g)) }
-        else Text(Words.loves(p.species, ru), style = T.Small.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Text(if (p.pet.artist.isNotEmpty()) st.artistName(p.pet.artist) else Words.loves(p.species, ru), style = T.Small.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -194,18 +195,18 @@ private fun PetDetail(st: Studio, p: app.songling.domain.PetState, nav: Nav, onC
     val co = LocalContext.current.container
     val out = p.pet.id == st.pet?.pet?.id
     Sheet(onDismiss = onClose) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PetView(Look(p.species, p.stage, p.pet.shiny, p.form), Modifier.width(200.dp)) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PetView(Look(p.species, p.stage, p.pet.shiny, p.form, tone = p.pet.tone), Modifier.width(200.dp)) }
         Text(p.pet.title(ru), style = T.Title)
         Text(Words.species(p.species, ru) + " · " + Words.stage(p.stage, ru) + (p.form?.let { " · " + Words.form(it, ru) } ?: "") + (if (p.pet.shiny) t(" · редкий окрас", " · rare colouring") else ""), style = T.Muted)
         Bar(p.progress, Modifier.fillMaxWidth(), C.lilac)
         Text(p.stage.next?.let { n -> t("до «${Words.stage(n, true)}» – ${Words.dur((n.from - p.fed).coerceAtLeast(0) * MIN, true)} музыки", "${Words.dur((n.from - p.fed).coerceAtLeast(0) * MIN, false)} of music to «${Words.stage(n, false)}»") }
             ?: t("Древнее не бывает.", "As old as they come."), style = T.Small)
         InfoBlock(t("Любит", "Loves")) {
-            Text(Words.loves(p.species, ru).replaceFirstChar { it.uppercase() }, style = T.Body)
+            Text(Words.loves(p, st, ru).replaceFirstChar { it.uppercase() }, style = T.Body)
             if (p.species.genres.isNotEmpty()) app.songling.ui.components.Flow { for (g in p.species.genres) Dot(Words.genre(g, ru), C.genre(g)) }
         }
         InfoBlock(t("Способности", "Gifts")) {
-            Gift("♪", Words.favouriteGift(ru))
+            Gift("♪", Words.favouriteGift(p.species, ru))
             Gift("✦", t("Характер – ${Words.nature(p.pet.nature, true)}. ", "Nature: ${Words.nature(p.pet.nature, false)}. ") + Words.natureGift(p.pet.nature, ru))
             Gift("↑", Words.growth(p.species, ru))
         }
@@ -236,9 +237,16 @@ private fun EggDetail(st: Studio, h: app.songling.domain.Hint, nav: Nav, onClose
     val ru = LocalRu.current
     val co = LocalContext.current.container
     val sp = h.species
+    // A fan is somebody's fan: whose, is chosen here (#38), and the egg takes the colour of the one picked.
+    val fan = sp == Species.FAN
+    var idol by remember { mutableStateOf(if (fan) st.fanArtists.firstOrNull().orEmpty() else "") }
+    val ctx = LocalContext.current
+    val tone by androidx.compose.runtime.produceState(-1, idol) {
+        value = if (idol.isEmpty()) -1 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.songling.Fans.tone(ctx, st, idol) }
+    }
     Sheet(onDismiss = onClose) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (h.open) PetView(Look(sp, Stage.EGG), Modifier.width(160.dp)) else BufImage(PetArt.still(sp, Stage.EGG, dim = true), scale = 1.6.dp)
+            if (h.open) PetView(Look(sp, Stage.EGG, tone = tone), Modifier.width(160.dp)) else BufImage(PetArt.still(sp, Stage.EGG, dim = true), scale = 1.6.dp)
         }
         Text(if (h.open) t("Яйцо: ", "Egg: ") + Words.species(sp, ru) else t("Неизвестное яйцо", "An unknown egg"), style = T.Title)
         if (!h.open) {
@@ -248,8 +256,18 @@ private fun EggDetail(st: Studio, h: app.songling.domain.Hint, nav: Nav, onClose
                 Text(if (h.minutes) "${Words.dur(h.have.coerceAtMost(h.need) * MIN, ru)} / ${Words.dur(h.need * MIN, ru)}" else "${h.have.coerceAtMost(h.need)} / ${h.need}", style = T.Small)
             }
         }
+        if (fan && h.open) InfoBlock(t("Чей это фанат", "Whose fan it is")) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (k in st.fanArtists) Column(Modifier.width(76.dp).clip(RoundedCornerShape(14.dp)).background(if (k == idol) C.amber.copy(alpha = .22f) else Color.Transparent)
+                    .clickable { idol = k }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    ArtistFace(st, k, 52.dp)
+                    Text(st.artistName(k), style = T.Small.copy(color = if (k == idol) C.ink else C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("♪ " + (st.byArtist[k]?.plays ?: 0), style = T.Small.copy(color = C.faint), maxLines = 1)
+                }
+            }
+        }
         InfoBlock(t("Кто внутри будет любить", "What it will love")) {
-            Text(Words.loves(sp, ru).replaceFirstChar { it.uppercase() }, style = T.Body)
+            Text((if (fan && idol.isNotEmpty() && h.open) t("только своего артиста – ${st.artistName(idol)}", "only its own artist – ${st.artistName(idol)}") else Words.loves(sp, ru)).replaceFirstChar { it.uppercase() }, style = T.Body)
             if (sp.genres.isNotEmpty()) app.songling.ui.components.Flow { for (g in sp.genres) Dot(Words.genre(g, ru), C.genre(g)) }
         }
         if (h.open) InfoBlock(t("Каким вырастет", "How it grows")) { Text(Words.growth(sp, ru), style = T.Body) }
@@ -259,7 +277,7 @@ private fun EggDetail(st: Studio, h: app.songling.domain.Hint, nav: Nav, onClose
             // The first of a kind is free; another of a kind already raised costs plectrums.
             val price = if (st.pets.any { it.species == sp }) app.songling.domain.EGG_AGAIN else 0
             Btn(t("Положить яйцо в логово", "Put the egg in the den") + if (price > 0) " · $price" else "", {
-                co.write { if (price > 0) settings.update { it.copy(spent = it.spent + price) }; layEgg(sp) }; onClose(); nav.close()
+                co.write { if (price > 0) settings.update { it.copy(spent = it.spent + price) }; layEgg(sp, artist = idol) }; onClose(); nav.close()
             }, Modifier.fillMaxWidth(), kind = Kind.AMBER, enabled = st.plectrums >= price)
             Text(if (price > 0) t("Такой питомец у тебя уже есть: второе яйцо – за $price медиаторов (у тебя ${st.plectrums}). Вылупится через три часа музыки.",
                 "You have one of these already: another egg costs $price plectrums (you have ${st.plectrums}). Hatches after three hours of music.")
@@ -484,9 +502,9 @@ fun HatchSheet(st: Studio, id: Long, nav: Nav) {
     var name by remember { mutableStateOf("") }
     Sheet(onDismiss = { if (name.isNotBlank()) co.write { db.dao().update(p.pet.copy(name = name.trim())) }; nav.close() }) {
         Text(t("Вылупился!", "It hatched!"), style = T.Display.copy(color = C.amber))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PetView(Look(p.species, p.stage, p.pet.shiny, mood = app.songling.domain.Mood.HEARTS, happy = true), Modifier.size(240.dp)) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PetView(Look(p.species, p.stage, p.pet.shiny, mood = app.songling.domain.Mood.HEARTS, happy = true, tone = p.pet.tone), Modifier.size(240.dp)) }
         Text(Words.species(p.species, ru) + if (p.pet.shiny) t(" – и редкого окраса!", " – and in a rare colouring!") else "", style = T.Name)
-        Text(t("Характер: ${Words.nature(p.pet.nature, true)}. Любит ${Words.loves(p.species, true)}.", "Nature: ${Words.nature(p.pet.nature, false)}. Loves ${Words.loves(p.species, false)}."), style = T.Muted)
+        Text(t("Характер: ${Words.nature(p.pet.nature, true)}. Любит ${Words.loves(p, st, true)}.", "Nature: ${Words.nature(p.pet.nature, false)}. Loves ${Words.loves(p, st, false)}."), style = T.Muted)
         Field(name, { name = it.take(24) }, Words.defaultName(p.species, ru))
         Btn(t("Привет!", "Hello!"), { if (name.isNotBlank()) co.write { db.dao().update(p.pet.copy(name = name.trim())) }; nav.close() }, Modifier.fillMaxWidth(), kind = Kind.AMBER)
     }

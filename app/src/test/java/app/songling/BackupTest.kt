@@ -37,7 +37,7 @@ class BackupTest {
 
     private fun fill(n: Int) = runBlocking {
         dao.insertPlays((0 until n).map { Play(at = it * 300_000L, ms = 3 * MIN, title = "Song ${it % 50}", artistName = "Artist ${it % 7}", albumName = "Album ${it % 9}") })
-        dao.insert(Pet(species = Species.RAVEN, name = "Карл"))
+        dao.insert(Pet(species = Species.RAVEN, name = "Карл", artist = "вася", tone = 0x3366CC))
     }
 
     private fun backup(): ByteArray = ByteArrayOutputStream().also { runBlocking { Backup.write(ctx, dao, store, it) } }.toByteArray()
@@ -49,6 +49,7 @@ class BackupTest {
         assertEquals(500, Backup.read(ctx, dao, store, bytes.inputStream()))
         assertEquals(500, dao.playList().size)
         assertEquals("Карл", dao.petList().single().name)
+        assertEquals("вася" to 0x3366CC, dao.petList().single().let { it.artist to it.tone })
     }
 
     @Test fun aCopyCutShortStillGivesItsListens() = runBlocking {

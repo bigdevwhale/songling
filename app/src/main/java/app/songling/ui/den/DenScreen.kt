@@ -72,7 +72,7 @@ import java.time.Instant
 fun Studio.look(playing: Boolean, happy: Boolean = false): Look? {
     val p = pet ?: return null
     return Look(p.species, p.stage, p.pet.shiny, p.form, mood, sleeping && !playing, if (playing) 0f else windup, happy, playing,
-        hatch = if (p.egg) p.fed / Stage.BABY.from.toFloat() else 0f)
+        hatch = if (p.egg) p.fed / Stage.BABY.from.toFloat() else 0f, tone = p.pet.tone)
 }
 
 @Composable

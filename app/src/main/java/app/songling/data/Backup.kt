@@ -57,7 +57,7 @@ object Backup {
             })
             list("pets", dao.petList().map { p ->
                 JSONObject().put("id", p.id).put("species", p.species.name).put("name", p.name).put("laid", p.laid).put("shiny", p.shiny).put("nature", p.nature.name)
-                    .put("form", p.form?.name ?: "").put("spans", p.spans).put("extra", p.extra)
+                    .put("form", p.form?.name ?: "").put("spans", p.spans).put("extra", p.extra).put("artist", p.artist).put("tone", p.tone)
             })
             list("goals", dao.goals().first().map { g ->
                 JSONObject().put("kind", g.kind.name).put("target", g.target).put("period", g.period.name).put("ref", g.ref).put("label", g.label).put("created", g.created).put("until", g.until).put("archived", g.archived)
@@ -153,7 +153,7 @@ object Backup {
                 o.petIds += p.getLong("id")
                 o.pets += Pet(species = Species.entries.firstOrNull { it.name == p.getString("species") } ?: Species.LYREBIRD, name = p.optString("name"),
                     laid = p.getLong("laid"), shiny = p.optBoolean("shiny"), nature = Nature.entries.firstOrNull { it.name == p.optString("nature") } ?: Nature.CALM,
-                    form = Form.entries.firstOrNull { it.name == p.optString("form") }, spans = p.getString("spans"), extra = p.optInt("extra"))
+                    form = Form.entries.firstOrNull { it.name == p.optString("form") }, spans = p.getString("spans"), extra = p.optInt("extra"), artist = p.optString("artist"), tone = p.optInt("tone", -1))
             }
             "goals" -> JsonStream.each(r) { x ->
                 o.goals += Goal(kind = GoalKind.entries.firstOrNull { it.name == x.getString("kind") } ?: GoalKind.MINUTES, target = x.getInt("target"),

@@ -135,6 +135,32 @@ class StudioTest {
         assertEquals(1, ps.found)
     }
 
+    /** A fan (#38) is raised on one artist: their songs feed it twice over, as a guest too; its egg takes fifty listens of anyone. */
+    @Test fun aFanEatsItsOwnArtistTwice() {
+        val pet = app.songling.data.Pet(1, app.songling.domain.Species.FAN, laid = t0 - 1000, artist = Keys.artist("Вася"))
+        val plays = listOf(play("One", t0, artist = "Вася"), play("Two", t0 + 5 * MIN, artist = "Другой"), play("Three", t0 + 10 * MIN, artist = "Другой feat. Вася"))
+        val st = Studio(plays, emptyList(), emptyList(), emptyList(), listOf(pet), emptyList(), Settings(), t0 + 10 * 3_600_000L)
+        val ps = st.pets.single()
+        assertEquals(12 * MIN, ps.ms)
+        assertEquals(8 * MIN, ps.favMs)
+        assertEquals(20, ps.fed)
+        if (!BuildConfig.DEMO) {
+            fun egg(n: Int) = studio((0 until n).map { play("S$it", t0 + it * 5 * MIN, artist = "Вася") })
+            assertEquals(false, egg(49).open(app.songling.domain.Species.FAN))
+            assertEquals(emptyList<String>(), egg(49).fanArtists)
+            assertEquals(true, egg(50).open(app.songling.domain.Species.FAN))
+            assertEquals(listOf(Keys.artist("Вася")), egg(50).fanArtists)
+        }
+    }
+
+    /** The frog (#80) knows water by whole words. */
+    @Test fun theFrogHearsWater() {
+        for (s in listOf("Purple Rain", "Рекой", "Дождь", "Под дождём", "Чёрное море", "The River", "Волны", "Riders on the Storm", "Капли")) assertEquals(s, true, app.songling.domain.Feats.isWater(s))
+        for (s in listOf("Rainbow", "Рекорд", "Морена", "Season", "Водка", "Train", "Волнуюсь", "Brain", "Гром")) assertEquals(s, false, app.songling.domain.Feats.isWater(s))
+        val st = studio(listOf(play("Purple Rain", t0), play("Rainbow", t0 + 5 * MIN), play("Purple Rain", t0 + 10 * MIN)))
+        assertEquals(1, st.waterSongs)
+    }
+
     /** An imported listen of a song already written about the same time is the same listen; a song on repeat keeps every play. */
     @Test fun importSkipsListensAlreadyThere() {
         val heard = play("One", t0)

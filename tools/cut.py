@@ -24,7 +24,7 @@ DEBUG = os.path.join(ROOT, "app", "build", "art", "sheets.png")
 SPECIES = ["lyrebird", "musicbox", "longear", "basilisk", "conductor", "purr", "axolotl", "raccoon", "wanderer",
            "cricket", "lark", "snail", "parrot", "tortoise", "whale", "echo", "firefly", "potpourri", "raven",
            "hummingbird", "magpie", "bullfinch", "bat", "dragon", "hound",
-           "fox", "penguin", "moth", "phoenix", "unicorn", "squirrel", "bee", "sloth", "chameleon", "octopus", "hermit"]
+           "fox", "penguin", "moth", "phoenix", "unicorn", "squirrel", "bee", "sloth", "chameleon", "octopus", "hermit", "frog", "fan"]
 STAGES = ["baby", "young", "adult", "ancient"]
 # The app's pets are 80x80 art pixels; their pictures are FINE times finer (the app's Buf.FINE), and so are
 # the eye boxes in faces.txt.
@@ -408,7 +408,7 @@ def main():
             part = im[y0:y1, x0:x1].copy()
             part[..., 3] = np.where(solid[y0:y1, x0:x1], part[..., 3], 0)
             w, h = max(1, round((x1 - x0) * k)), max(1, round((y1 - y0) * k))
-            arr = crisp(part, w, h)
+            arr = crisp(part, w, h, 220 if sp == "fan" else 64)  # mostly grey fur: its gold and denim need palette room
             ox, oy = (SIZE - w) // 2, GROUND + 1 - h
             sprite = np.zeros((SIZE, SIZE, 4), np.uint8)
             sprite[oy:oy + h, ox:ox + w] = arr

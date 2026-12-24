@@ -48,6 +48,8 @@ object Words {
         Species.CHAMELEON -> t(ru, "Хамелеон", "Chameleon")
         Species.OCTOPUS -> t(ru, "Осьминог-диджей", "DJ octopus")
         Species.HERMIT -> t(ru, "Рак-отшельник", "Hermit crab")
+        Species.FROG -> t(ru, "Лягушка", "Frog")
+        Species.FAN -> t(ru, "Фанат", "Fan")
     }
 
     /** What the pet loves to eat most. */
@@ -88,7 +90,13 @@ object Words {
         Species.CHAMELEON -> t(ru, "музыку не из твоего любимого десятилетия", "music outside your favourite decade")
         Species.OCTOPUS -> t(ru, "пёстрые сессии, где сменяются пять артистов и больше", "mixed sittings with five artists or more")
         Species.HERMIT -> t(ru, "песни групп, которых больше нет", "songs by bands that broke up")
+        Species.FROG -> t(ru, "песни про дождь, реку и море", "songs about rain, rivers and the sea")
+        Species.FAN -> t(ru, "одного артиста – того, которого ты выберешь", "one artist – the one you choose")
     }
+
+    /** What this very pet loves: a fan names its artist (#38). */
+    fun loves(p: PetState, st: Studio, ru: Boolean): String =
+        if (p.species == Species.FAN && p.pet.artist.isNotEmpty()) t(ru, "только своего артиста – ${st.artistName(p.pet.artist)}", "only its own artist – ${st.artistName(p.pet.artist)}") else loves(p.species, ru)
 
     /** How the egg is found. */
     fun find(sp: Species, need: Int, ru: Boolean): String = when (sp) {
@@ -126,6 +134,8 @@ object Words {
         Species.CHAMELEON -> t(ru, "Альбомы $need разных десятилетий", "Albums from $need different decades")
         Species.OCTOPUS -> t(ru, "$need сессии, где играли восемь артистов и больше", "$need sittings with eight artists or more")
         Species.HERMIT -> t(ru, "$need ч музыки распавшихся групп", "$need h of music by bands that broke up")
+        Species.FROG -> t(ru, "$need песен, в названии которых есть вода: дождь, река, море, волна", "$need songs with water in the title: rain, river, sea, wave")
+        Species.FAN -> t(ru, "$need прослушиваний одного артиста", "$need listens of one artist")
     }
 
     fun stage(s: Stage, ru: Boolean) = when (s) {
@@ -158,7 +168,7 @@ object Words {
     }
 
     /** What every pet does with its favourite music. */
-    fun favouriteGift(ru: Boolean) = t(ru, "Любимое кормит в полтора раза и приносит вдвое больше медиаторов.", "Its favourite music feeds it one and a half times and pays double plectrums.")
+    fun favouriteGift(sp: Species, ru: Boolean) = if (sp == Species.FAN) t(ru, "Песни своего артиста кормят его вдвое и приносят вдвое больше медиаторов.", "Its artist's songs feed it twice over and pay double plectrums.") else t(ru, "Любимое кормит в полтора раза и приносит вдвое больше медиаторов.", "Its favourite music feeds it one and a half times and pays double plectrums.")
 
     /** How it changes as it grows. */
     fun growth(sp: Species, ru: Boolean): String = when (sp) {
@@ -197,6 +207,8 @@ object Words {
         Species.CHAMELEON -> t(ru, "Цветные полоски на хвосте, очки на макушке, у древнего – кулон-кассета.", "Coloured bands on its tail, sunglasses on its head; a cassette pendant when ancient.")
         Species.OCTOPUS -> t(ru, "Инструменты в щупальцах, наушники, у древнего – две вертушки.", "Instruments in its arms, headphones; two turntables when ancient.")
         Species.HERMIT -> t(ru, "Раковина в наклейках, потом старый динамик, у древнего – домик-фургончик с гирляндой.", "A shell with stickers, then an old speaker; a little tour van with lights when ancient.")
+        Species.FROG -> t(ru, "Капля на макушке, потом шляпа из листа кувшинки, у древней – розовый лотос и золотой ободок на горле.", "A drop on its head, then a lily pad hat; a pink lotus and a golden rim on its throat when ancient.")
+        Species.FAN -> t(ru, "Шерсть цвета своего артиста. Сначала звёздочка в чёлке, потом значки и джинсовый жилет, у древнего – золотой пропуск за сцену.", "Fur in its artist's colour. A star in its fringe, then pins and a denim vest; a golden backstage pass when ancient.")
         Species.HOUND -> t(ru, "Ошейник с пластинкой, уши-наушники, у древнего – медаль и седая морда.", "A collar with a record tag, headphone ears; a medal and a grey muzzle when ancient.")
     }
 
@@ -417,6 +429,8 @@ object Words {
         Species.CHAMELEON -> t(ru, "Ретро", "Retro")
         Species.OCTOPUS -> t(ru, "Микс", "Mixer")
         Species.HERMIT -> t(ru, "Гастроль", "Encore")
+        Species.FROG -> t(ru, "Лужица", "Puddle")
+        Species.FAN -> t(ru, "Автограф", "Autograph")
     }
 
     /** A line for the den, about what's going on. */
